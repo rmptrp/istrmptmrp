@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRM IST Director Panel - Overall</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-image: linear-gradient(to bottom right, #1e3a8a, #4c1d95, #831843);
+            color: #e5e7eb; /* gray-200 */
+        }
+        .glassmorphic-card {
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.25rem; /* 20px */
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        .campus-filter-btn {
+            transition: all 0.3s ease;
+        }
+        .campus-filter-btn.active {
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(168, 85, 247, 0.2);
+            transform: scale(1.05);
+        }
+        .faculty-row i, .faculty-row svg {
+            transition: transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Director Dashboard -->
+    <div id="directorDashboard" class="flex-1 flex flex-col p-4">
+        <header class="flex justify-between items-center mb-4">
+             <!-- Campus Filter Navigation -->
+            <div id="campusFilter" class="flex space-x-2 bg-black/20 p-1 rounded-full">
+                <a href="srmrmp.html" id="filterRMP" class="campus-filter-btn text-white font-bold py-2 px-6 rounded-full shadow-sm">Ramapuram</a>
+                <a href="srmtrp.html" id="filterTRY" class="campus-filter-btn text-white font-bold py-2 px-6 rounded-full shadow-sm">Trichy</a>
+                <a href="srmoverall.html" id="filterOverall" class="campus-filter-btn text-white font-bold py-2 px-6 rounded-full shadow-sm active">Overall</a>
+            </div>
+            <button id="logoutButton" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out transform hover:scale-105 flex items-center gap-2">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+            </button>
+        </header>
+
+        <!-- Main Content Area for Overall View -->
+        <main id="dashboardContent" class="flex-1">
+            <!-- Overall content will be rendered here by JavaScript -->
+        </main>
+    </div>
+
+    <script>
+        // --- Data (Could be loaded from a separate JS file) ---
+        const appData = {
+            overall: { campuses: 2 },
+            RMP: {
+                name: "Ramapuram",
+                faculties: [
+                    { name: "Faculty of Engineering & Technology", departments: [{ id: 'dept5', name: "Computer Science Engineering" }, { id: 'dept6', name: "Electronics & Communication Engineering" }] },
+                    { name: "Faculty of Management", departments: [{ id: 'dept3', name: "Master of Business Administration" }] },
+                    { name: "Faculty of Science & Humanities", departments: [{ id: 'dept1', name: "English" }, { id: 'dept2', name: "Physics" }] },
+                    { name: "Faculty of Architecture", departments: [{ id: 'dept4', name: "Bachelor of Architecture" }] }
+                ],
+                adminList: [
+                    { id: 'admin1', name: "Suresh Kumar", email: "suresh.k@srm.com", departments: ["Computer Science Engineering", "Electronics & Communication Engineering"] },
+                    { id: 'admin2', name: "Anitha Devi", email: "anitha.d@srm.com", departments: ["Master of Business Administration", "English", "Physics"] }
+                ],
+                scholarList: [
+                    { id: 'sch1', studentId: 'SRM001RMP', name: 'Ananya Rao', email: 'ananya.r@srm.com', department: 'Computer Science Engineering', type: 'Full Time', cgpa: 8.5 },
+                    { id: 'sch2', studentId: 'SRM002RMP', name: 'Bala Murugan', email: 'bala.m@srm.com', department: 'English', type: 'Part Time', cgpa: 7.8 },
+                    { id: 'sch3', studentId: 'SRM003RMP', name: 'Charan Kumar', email: 'charan.k@srm.com', department: 'Master of Business Administration', type: 'Full Time', cgpa: 6.9 },
+                    { id: 'sch4', studentId: 'SRM004RMP', name: 'Divya Reddy', email: 'divya.r@srm.com', department: 'Computer Science Engineering', type: 'Part Time', cgpa: 9.1 },
+                    { id: 'sch5', studentId: 'SRM005RMP', name: 'Karthik Iyer', email: 'karthik.i@srm.com', department: 'Physics', type: 'Full Time', cgpa: 8.2 },
+                ]
+            },
+            TRY: {
+                name: "Trichy",
+                faculties: [
+                     { name: "Faculty of Science & Humanities", departments: [{ id: 'dept7', name: "Tamil" }, { id: 'dept8', name: "Chemistry" }] },
+                     { name: "Faculty of Engineering & Technology", departments: [{ id: 'dept9', name: "Mechanical Engineering" }, { id: 'dept10', name: "Civil Engineering" }] }
+                ],
+                adminList: [ { id: 'admin3', name: "Muthu Krishnan", email: "muthu.k@srm.com", departments: ["Mechanical Engineering", "Civil Engineering", "Tamil", "Chemistry"] } ],
+                scholarList: [
+                    { id: 'sch6', studentId: 'SRM006TRY', name: 'Arjun Reddy', email: 'arjun.r@srm.com', department: 'Mechanical Engineering', type: 'Full Time', cgpa: 8.8 },
+                    { id: 'sch7', studentId: 'SRM007TRY', name: 'Meenakshi Sundaram', email: 'meenakshi.s@srm.com', department: 'Tamil', type: 'Part Time', cgpa: 7.2 },
+                ]
+            }
+        };
+
+        // --- Utility Function ---
+        function getFacultyByDepartment(departmentName, campusId) {
+            const campusData = appData[campusId];
+            if (!campusData) return 'N/A';
+            for (const faculty of campusData.faculties) {
+                if (faculty.departments.some(d => d.name === departmentName)) {
+                    return faculty.name;
+                }
+            }
+            return 'N/A';
+        }
+
+        // --- Initial Load ---
+        window.onload = () => {
+            lucide.createIcons();
+            showOverallModule();
+            document.getElementById('logoutButton').addEventListener('click', () => {
+                window.location.replace('loginrmp.html'); 
+            });
+        };
+
+        // --- Overall View Functions ---
+        function showOverallModule() {
+            const dashboardContent = document.getElementById('dashboardContent');
+            dashboardContent.innerHTML = `
+                <div class="flex flex-col gap-6">
+                    <h1 class="text-4xl font-bold text-white text-center">Overall Statistics</h1>
+                    <div id="overallStatsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6"></div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="glassmorphic-card p-5 flex flex-col">
+                            <h3 class="text-lg font-bold mb-4 text-white text-center">Scholars by Faculty</h3>
+                            <div class="relative flex-grow"><canvas id="overallScholarsByFacultyChart"></canvas></div>
+                            <div id="legend-overallScholarsByFacultyChart" class="mt-4"></div>
+                        </div>
+                        <div class="glassmorphic-card p-5 flex flex-col">
+                            <h3 class="text-lg font-bold mb-4 text-white text-center">Full Time Scholars by Faculty</h3>
+                            <div class="relative flex-grow"><canvas id="overallFullTimeByFacultyChart"></canvas></div>
+                            <div id="legend-overallFullTimeByFacultyChart" class="mt-4"></div>
+                        </div>
+                        <div class="glassmorphic-card p-5 flex flex-col">
+                            <h3 class="text-lg font-bold mb-4 text-white text-center">Part Time Scholars by Faculty</h3>
+                            <div class="relative flex-grow"><canvas id="overallPartTimeByFacultyChart"></canvas></div>
+                            <div id="legend-overallPartTimeByFacultyChart" class="mt-4"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- New Row for Applicant Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="glassmorphic-card p-5 flex flex-col">
+                            <h3 class="text-lg font-bold mb-4 text-white text-center">Applicants by Faculty</h3>
+                            <div class="relative flex-grow"><canvas id="overallApplicantsByFacultyChart"></canvas></div>
+                            <div id="legend-overallApplicantsByFacultyChart" class="mt-4"></div>
+                        </div>
+                        <div class="glassmorphic-card p-5 flex flex-col">
+                            <h3 class="text-lg font-bold mb-4 text-white text-center">Full Time Applicants by Faculty</h3>
+                            <div class="relative flex-grow"><canvas id="overallFullTimeApplicantsByFacultyChart"></canvas></div>
+                            <div id="legend-overallFullTimeApplicantsByFacultyChart" class="mt-4"></div>
+                        </div>
+                        <div class="glassmorphic-card p-5 flex flex-col">
+                            <h3 class="text-lg font-bold mb-4 text-white text-center">Part Time Applicants by Faculty</h3>
+                            <div class="relative flex-grow"><canvas id="overallPartTimeApplicantsByFacultyChart"></canvas></div>
+                            <div id="legend-overallPartTimeApplicantsByFacultyChart" class="mt-4"></div>
+                        </div>
+                    </div>
+
+
+                    <div id="facultyDeptAccordionContainer" class="mt-6"></div>
+                </div>
+            `;
+            renderOverallStats();
+            renderOverallCharts();
+            renderOverallAccordion();
+        }
+
+        function renderOverallStats() {
+            const allScholars = [...appData.RMP.scholarList, ...appData.TRY.scholarList];
+            const allFaculties = [...appData.RMP.faculties, ...appData.TRY.faculties];
+            const uniqueFacultyNames = [...new Set(allFaculties.map(f => f.name))];
+            const totalDepartments = allFaculties.reduce((acc, f) => acc + f.departments.length, 0);
+            
+            const stats = [
+                { label: 'No. of Campuses', value: appData.overall.campuses, icon: 'building', color: 'text-blue-400' },
+                { label: 'No. of Admins', value: appData.RMP.adminList.length + appData.TRY.adminList.length, icon: 'user-cog', color: 'text-cyan-400' },
+                { label: 'No. of Faculties', value: uniqueFacultyNames.length, icon: 'library', color: 'text-green-400' },
+                { label: 'No. of Departments', value: totalDepartments, icon: 'building-2', color: 'text-red-400' },
+                { label: 'No. of Scholars', value: allScholars.length, icon: 'graduation-cap', color: 'text-purple-400' }
+            ];
+
+            const statsContainer = document.getElementById('overallStatsContainer');
+            statsContainer.innerHTML = stats.map(stat => `
+                <div class="bg-white/5 p-5 rounded-xl flex items-center justify-between border-l-4 border-current ${stat.color}">
+                    <div>
+                        <p class="text-sm text-gray-300">${stat.label}</p>
+                        <p class="text-4xl font-bold text-white">${stat.value}</p>
+                    </div>
+                    <i data-lucide="${stat.icon}" class="w-12 h-12 opacity-70"></i>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function generateHtmlLegend(chart, legendContainerId) {
+            const legendContainer = document.getElementById(legendContainerId);
+            if (!legendContainer) return;
+
+            const legendItems = chart.data.labels.map((label, index) => {
+                const color = chart.data.datasets[0].backgroundColor[index];
+                return `
+                    <div class="flex items-center space-x-3">
+                        <span class="h-3 w-3 rounded-full" style="background-color: ${color}"></span>
+                        <span class="text-sm text-gray-200">${label}</span>
+                    </div>
+                `;
+            }).join('');
+
+            legendContainer.innerHTML = `<div class="flex flex-col items-start space-y-2">${legendItems}</div>`;
+        }
+
+        function renderOverallCharts() {
+            const allScholars = [
+                ...appData.RMP.scholarList.map(s => ({...s, campusId: 'RMP'})), 
+                ...appData.TRY.scholarList.map(s => ({...s, campusId: 'TRY'}))
+            ];
+
+            const facultyOrder = [
+                "Faculty of Engineering & Technology",
+                "Faculty of Management",
+                "Faculty of Science & Humanities",
+                "Faculty of Architecture"
+            ];
+
+            const facultySpecificColors = {
+                "Faculty of Engineering & Technology": "#3b82f6", // Blue
+                "Faculty of Management": "#8b5cf6", // Violet
+                "Faculty of Science & Humanities": "#f97316", // Orange
+                "Faculty of Architecture": "#06b6d4" // Cyan
+            };
+            
+            const processData = (scholarType = 'all') => {
+                const data = {};
+                allScholars.forEach(scholar => {
+                    if (scholarType === 'all' || scholar.type === scholarType) {
+                        const facultyName = getFacultyByDepartment(scholar.department, scholar.campusId);
+                        if (facultyName !== 'N/A') {
+                            data[facultyName] = (data[facultyName] || 0) + 1;
+                        }
+                    }
+                });
+                const allLabels = facultyOrder; 
+                const allData = allLabels.map(label => data[label] || 0);
+                const allColors = allLabels.map(label => facultySpecificColors[label]);
+                
+                return { labels: allLabels, data: allData, colors: allColors };
+            };
+
+            const scholarsByFacultyData = processData('all');
+            const fullTimeByFacultyData = processData('Full Time');
+            const partTimeByFacultyData = processData('Part Time');
+            
+            // Data for new applicant charts (using scholar data as proxy)
+            const applicantsByFacultyData = processData('all');
+            const fullTimeApplicantsByFacultyData = processData('Full Time');
+            const partTimeApplicantsByFacultyData = processData('Part Time');
+
+
+            const chartOptions = { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { 
+                        display: false 
+                    },
+                    datalabels: { 
+                        formatter: (value, ctx) => { 
+                            let sum = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0); 
+                            if (sum === 0 || value === 0) return ''; 
+                            return (value * 100 / sum).toFixed(1) + "%"; 
+                        }, 
+                        color: '#fff', 
+                        font: { weight: 'bold', size: 14 }, 
+                        textStrokeColor: 'black', 
+                        textStrokeWidth: 2 
+                    } 
+                } 
+            };
+            
+            Chart.register(ChartDataLabels);
+            
+            // --- Render existing scholar charts ---
+            const scholarsChart = new Chart(document.getElementById('overallScholarsByFacultyChart').getContext('2d'), {
+                type: 'pie', data: { labels: scholarsByFacultyData.labels, datasets: [{ data: scholarsByFacultyData.data, backgroundColor: scholarsByFacultyData.colors }] }, options: chartOptions
+            });
+            generateHtmlLegend(scholarsChart, 'legend-overallScholarsByFacultyChart');
+
+            const fullTimeChart = new Chart(document.getElementById('overallFullTimeByFacultyChart').getContext('2d'), {
+                type: 'pie', data: { labels: fullTimeByFacultyData.labels, datasets: [{ data: fullTimeByFacultyData.data, backgroundColor: fullTimeByFacultyData.colors }] }, options: chartOptions
+            });
+            generateHtmlLegend(fullTimeChart, 'legend-overallFullTimeByFacultyChart');
+
+            const partTimeChart = new Chart(document.getElementById('overallPartTimeByFacultyChart').getContext('2d'), {
+                type: 'pie', data: { labels: partTimeByFacultyData.labels, datasets: [{ data: partTimeByFacultyData.data, backgroundColor: partTimeByFacultyData.colors }] }, options: chartOptions
+            });
+            generateHtmlLegend(partTimeChart, 'legend-overallPartTimeByFacultyChart');
+            
+            // --- Render new applicant charts ---
+            const applicantsChart = new Chart(document.getElementById('overallApplicantsByFacultyChart').getContext('2d'), {
+                type: 'pie', data: { labels: applicantsByFacultyData.labels, datasets: [{ data: applicantsByFacultyData.data, backgroundColor: applicantsByFacultyData.colors }] }, options: chartOptions
+            });
+            generateHtmlLegend(applicantsChart, 'legend-overallApplicantsByFacultyChart');
+
+            const fullTimeApplicantsChart = new Chart(document.getElementById('overallFullTimeApplicantsByFacultyChart').getContext('2d'), {
+                type: 'pie', data: { labels: fullTimeApplicantsByFacultyData.labels, datasets: [{ data: fullTimeApplicantsByFacultyData.data, backgroundColor: fullTimeApplicantsByFacultyData.colors }] }, options: chartOptions
+            });
+            generateHtmlLegend(fullTimeApplicantsChart, 'legend-overallFullTimeApplicantsByFacultyChart');
+
+            const partTimeApplicantsChart = new Chart(document.getElementById('overallPartTimeApplicantsByFacultyChart').getContext('2d'), {
+                type: 'pie', data: { labels: partTimeApplicantsByFacultyData.labels, datasets: [{ data: partTimeApplicantsByFacultyData.data, backgroundColor: partTimeApplicantsByFacultyData.colors }] }, options: chartOptions
+            });
+            generateHtmlLegend(partTimeApplicantsChart, 'legend-overallPartTimeApplicantsByFacultyChart');
+        }
+
+        function renderOverallAccordion() {
+            const container = document.getElementById('facultyDeptAccordionContainer');
+            if (!container) return;
+
+            const allFacultiesRaw = [...appData.RMP.faculties, ...appData.TRY.faculties];
+            const allScholars = [...appData.RMP.scholarList, ...appData.TRY.scholarList];
+            
+            const facultyMap = new Map();
+            allFacultiesRaw.forEach(faculty => {
+                if (!facultyMap.has(faculty.name)) {
+                    facultyMap.set(faculty.name, { name: faculty.name, departments: new Map() });
+                }
+                faculty.departments.forEach(dept => {
+                    facultyMap.get(faculty.name).departments.set(dept.name, { name: dept.name, fullTime: 0, partTime: 0 });
+                });
+            });
+
+            allScholars.forEach(scholar => {
+                const campusId = scholar.studentId.includes('RMP') ? 'RMP' : 'TRY';
+                const facultyName = getFacultyByDepartment(scholar.department, campusId);
+                if (facultyMap.has(facultyName)) {
+                    const dept = facultyMap.get(facultyName).departments.get(scholar.department);
+                    if (dept) {
+                        if (scholar.type === 'Full Time') dept.fullTime++;
+                        else dept.partTime++;
+                    }
+                }
+            });
+
+            let content = `<div class="glassmorphic-card p-6">
+                <h3 class="text-2xl font-bold text-white mb-4">Faculty & Departments</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-white">
+                        <thead class="bg-white/20">
+                            <tr><th class="py-3 px-4 text-left text-sm font-semibold uppercase tracking-wider">Faculty</th></tr>
+                        </thead>
+                        <tbody>`;
+            
+            facultyMap.forEach(faculty => {
+                const facultyId = `faculty-${faculty.name.replace(/[^a-zA-Z0-9]/g, '')}`;
+                content += `
+                    <tr class="faculty-row cursor-pointer hover:bg-white/10 transition-colors duration-200" data-target-id="${facultyId}">
+                        <td class="py-3 px-4 font-bold text-indigo-300 flex items-center gap-2">
+                            <i data-lucide="chevron-right" class="w-5 h-5 transition-transform duration-300"></i>
+                            ${faculty.name}
+                        </td>
+                    </tr>
+                    <tr id="${facultyId}" class="department-list-row hidden">
+                        <td class="p-0" style="background-color: rgba(0,0,0,0.2);">
+                            <div class="p-4">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr class="border-b border-white/10">
+                                            <th class="py-2 px-4 text-left text-xs font-semibold uppercase tracking-wider">Department</th>
+                                            <th class="py-2 px-4 text-center text-xs font-semibold uppercase tracking-wider">Full Time</th>
+                                            <th class="py-2 px-4 text-center text-xs font-semibold uppercase tracking-wider"> Time</th>
+                                            <th class="py-2 px-4 text-center text-xs font-semibold uppercase tracking-wider">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                faculty.departments.forEach(dept => {
+                    content += `
+                        <tr class="border-b border-white/5 last:border-b-0">
+                            <td class="py-3 px-4 text-gray-300">${dept.name}</td>
+                            <td class="py-3 px-4 text-center">${dept.fullTime}</td>
+                            <td class="py-3 px-4 text-center">${dept.partTime}</td>
+                            <td class="py-3 px-4 text-center font-semibold">${dept.fullTime + dept.partTime}</td>
+                        </tr>`;
+                });
+                content += `</tbody></table></div></td></tr>`;
+            });
+
+            content += `</tbody></table></div></div>`;
+            container.innerHTML = content;
+            lucide.createIcons();
+
+            document.querySelectorAll('.faculty-row').forEach(row => {
+                row.addEventListener('click', () => {
+                    const targetId = row.dataset.targetId;
+                    const targetRow = document.getElementById(targetId);
+                    // The 'i' tag is replaced by an 'svg' tag by lucide.createIcons(), so we select the svg.
+                    const icon = row.querySelector('svg');
+                    
+                    // Add a null check for safety
+                    if (targetRow && icon) {
+                        targetRow.classList.toggle('hidden');
+                        icon.classList.toggle('rotate-90');
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>

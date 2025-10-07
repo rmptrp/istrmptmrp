@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Dashboard - SRM IST</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-blue: #0d47a1;
+            --secondary-blue: #1e88e5;
+            --container-max: 1440px;
+            --spacing-xs: 0.5rem;
+            --spacing-sm: 1rem;
+            --spacing-md: 1.5rem;
+            --spacing-lg: 2rem;
+            --border-radius: 0.5rem;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+        }
+
+        #directorPanel.sidebar-collapsed #mainSidebar {
+            width: 5rem;
+        }
+        #directorPanel.sidebar-collapsed #mainSidebar .nav-text,
+        #directorPanel.sidebar-collapsed #mainSidebar .user-info,
+        #directorPanel.sidebar-collapsed #mainSidebar #full-logo-header {
+            display: none;
+        }
+        #directorPanel.sidebar-collapsed #small-logo-header {
+            display: flex;
+        }
+        #directorPanel.sidebar-collapsed #mainSidebar .tab-button {
+           justify-content: center;
+        }
+        #directorPanel.sidebar-collapsed #mainSidebar .user-info-container > div:not(:first-child) {
+            display: none;
+        }
+        
+        #mainSidebar {
+            background: #e6f2ff; /* Light blue background */
+            border-right: 1px solid #cce0ff;
+        }
+
+        .tab-button {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            width: 100%;
+            border: none;
+            border-radius: var(--border-radius);
+            background: transparent;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            color: #0369a1;
+        }
+
+        .tab-button:hover:not(.active) {
+            background-color: #bae6fd;
+            color: #075985;
+        }
+
+        .tab-button.active {
+            background-color: #38bdf8;
+            color: white !important;
+            font-weight: 600;
+        }
+         .tab-button.active i {
+            color: white !important;
+        }
+
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 1rem;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            width: 100%;
+            position: relative;
+        }
+
+        /* Message Box */
+        .message-box {
+            position: fixed;
+            top: 1.25rem;
+            right: 1.25rem;
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            z-index: 100;
+            display: none;
+            border-left: 4px solid var(--primary-blue);
+        }
+        
+        /* Table Styles */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table th, .table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb; /* gray-200 */
+        }
+        .table th {
+            background-color: #f9fafb; /* gray-50 */
+            font-weight: 600;
+        }
+        .table tbody tr:hover {
+            background-color: #f9fafb; /* gray-50 */
+        }
+        .table .action-cell {
+            text-align: center;
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        .sticky-header thead {
+            position: sticky;
+            top: 0;
+            z-index: 15;
+        }
+        
+        /* Custom Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d1d5db; /* gray-300 */
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af; /* gray-400 */
+        }
+
+        /* Input Styles */
+        input[type="text"], input[type="number"], select, textarea {
+            @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50">
+
+    <div id="messageBox" class="message-box max-w-sm">
+        <p id="messageText" class="text-base"></p>
+        <div class="flex justify-end mt-4 space-x-3">
+            <button id="messageBoxConfirmBtn" class="hidden bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm">Yes</button>
+            <button id="messageBoxCancelBtn" class="hidden bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm">No</button>
+            <button id="messageBoxCloseBtn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg text-sm">Close</button>
+        </div>
+    </div>
+
+    <div id="directorPanel" class="h-screen flex">
+        <aside id="mainSidebar" class="w-64 flex-shrink-0 flex flex-col bg-white shadow-md transition-all duration-300">
+            <div id="full-logo-header" class="p-4 border-b border-sky-200 flex items-center gap-3">
+               <img src="https://logodix.com/logo/1787040.png" alt="SRM Logo" class="h-10 w-10" style="border-radius: 50%;">
+               <span class="text-xl font-bold tracking-wide">HOD Panel</span>
+           </div>
+           <div id="small-logo-header" class="h-16 hidden items-center justify-center px-4 border-b border-sky-200 flex-shrink-0">
+                <img src="https://logodix.com/logo/1787040.png" alt="SRM Small Logo" class="h-8 w-8 rounded-full">
+           </div>
+           <div class="flex items-center p-4 mt-2 flex-shrink-0 user-info-container">
+                <div class="w-10 h-10 bg-sky-500 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                   <span id="userInitials" class="font-bold text-lg text-white">VA</span>
+                </div>
+                <div class="user-info whitespace-nowrap transition-opacity duration-200">
+                    <p id="userNameDisplay" class="font-semibold">Varun ADHITYA</p>
+                    <p id="userRoleDisplay" class="text-xs text-sky-800">HOD, CSE</p>
+                </div>
+           </div>
+           <nav id="sidebar-buttons" class="nav-container flex-1 px-3 py-4 space-y-2 overflow-y-auto">
+               <button data-tab="Applications" class="tab-button flex items-center gap-4 w-full"><i data-lucide="files" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Scholar Applications</span></button>
+               <button data-tab="Approved" class="tab-button flex items-center gap-4 w-full"><i data-lucide="user-check-2" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Eligible Scholars</span></button>
+               <button data-tab="Rejected" class="tab-button flex items-center gap-4 w-full"><i data-lucide="user-x-2" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Rejected Scholars</span></button>
+               <button data-tab="Forwarded" class="tab-button flex items-center gap-4 w-full"><i data-lucide="send" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Forwarded Students</span></button>
+               <button data-tab="Viva" class="tab-button flex items-center gap-4 w-full"><i data-lucide="award" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Viva</span></button>
+               <button data-tab="QuestionPaper" class="tab-button flex items-center gap-4 w-full"><i data-lucide="file-plus-2" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Question Papers</span></button>
+           </nav>
+           <div class="p-4 border-t border-sky-200 flex-shrink-0">
+               <button id="logoutButton" class="tab-button flex items-center gap-4 w-full"><i data-lucide="log-out" class="w-5 h-5"></i><span class="nav-text whitespace-nowrap">Logout</span></button>
+           </div>
+       </aside>
+
+        <div id="main-container" class="flex-1 flex flex-col overflow-hidden">
+            <header id="mainHeader" class="flex justify-between items-center p-4 flex-shrink-0 bg-white border-b">
+                <div class="flex items-center">
+                    <button id="sidebarToggle" class="mr-4 text-gray-600 hover:text-sky-500"><i data-lucide="menu" class="w-6 h-6"></i></button>
+                    <div class="relative hidden sm:block">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5"></i>
+                        <input type="text" id="globalSearchInput" placeholder="Search..." class="pl-10 pr-4 py-2 w-64">
+                    </div>
+                </div>
+            
+                <div>
+                     <button id="fullscreenBtn" class="p-2 rounded-full hover:bg-gray-100 text-gray-600" title="Toggle Fullscreen">
+                        <i data-lucide="maximize" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+            
+            <main id="dashboardContent" class="flex-1 p-6 w-full overflow-y-auto custom-scrollbar">
+            </main>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-content max-w-md">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Settings</h2>
+                <button id="closeSettingsBtn" class="text-gray-500 hover:text-red-600"><i data-lucide="x" class="w-7 h-7"></i></button>
+            </div>
+            <div class="space-y-6">
+                <div>
+                    <h3 class="font-semibold text-lg mb-3 border-b pb-2">Profile</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="userNameInput" class="block text-sm font-medium mb-1">Display Name</label>
+                            <input type="text" id="userNameInput">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg mb-3 border-b pb-2">Appearance</h3>
+                    <div id="theme-options" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-end">
+                <button id="saveSettingsBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scholarDetailsModal" class="modal-overlay"><div class="modal-content max-w-2xl"><h3 class="text-2xl font-bold mb-6">Scholar Application Details</h3><button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold" onclick="closeModal('scholarDetailsModal')">&times;</button><div id="scholarDetailsContent" class="space-y-4"></div><div class="flex justify-end pt-6 mt-6 border-t"><button type="button" onclick="closeModal('scholarDetailsModal')" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Close</button></div></div></div>
+    <div id="rejectionModal" class="modal-overlay"><div class="modal-content max-w-lg"><h3 class="text-2xl font-bold mb-4">Confirm Rejection</h3><button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold" onclick="closeModal('rejectionModal')">&times;</button><form id="rejectionForm" class="space-y-4"><input type="hidden" id="rejectionScholarId"><div><label class="block text-sm font-bold mb-2" for="rejectionReason">Reason for Rejection (Required)</label><textarea id="rejectionReason" rows="4" placeholder="Provide a clear reason..."></textarea></div><div class="flex justify-end space-x-3 pt-4"><button type="button" onclick="closeModal('rejectionModal')" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Confirm Rejection</button></div></form></div></div>
+    <div id="questionPaperModal" class="modal-overlay"><div class="modal-content max-w-lg"><h3 id="questionPaperModalTitle" class="text-2xl font-bold mb-4">Upload Question Paper</h3><button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold" onclick="closeModal('questionPaperModal')">&times;</button><form id="questionPaperForm" class="space-y-4"><input type="hidden" id="questionPaperId"><div><label class="block text-sm font-bold mb-2">Prepared By</label><input type="text" id="paperPreparedBy" readonly /></div><div><label class="block text-sm font-bold mb-2" for="paperSet">Select Set</label><select id="paperSet" required><option>Set A</option><option>Set B</option></select></div><div><label class="block text-sm font-bold mb-2" for="paperFile">Upload File</label><input type="file" id="paperFile" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100" accept=".pdf,.doc,.docx" /></div><div class="flex justify-end space-x-3 pt-4"><button type="button" onclick="closeModal('questionPaperModal')" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save Paper</button></div></form></div></div>
+    <div id="confirmationModal" class="modal-overlay"><div class="modal-content max-w-lg"><div class="flex justify-between items-start"><h3 id="confirmationModalTitle" class="text-2xl font-bold mb-4">Confirmation</h3><button class="hover:text-pink-400 text-3xl font-bold" onclick="closeModal('confirmationModal')">&times;</button></div><div id="confirmationUserDetails" class="text-sm space-y-1 bg-gray-100 p-4 rounded-lg"></div><div class="mt-4"><h4 class="font-bold mb-2">Consent & Confirmation</h4><ul class="text-sm text-gray-600 list-disc list-inside space-y-1"><li>You have thoroughly reviewed all submitted data</li><li>You have verified the authenticity of documents</li><li>You are authorized to make this decision</li><li>This action will be recorded in the system</li></ul></div><div class="mt-4 flex items-center gap-2 bg-gray-100 p-3 rounded-lg"><input type="checkbox" id="consentCheckbox" class="w-5 h-5"><label for="consentCheckbox" class="text-sm">I confirm I have read and agree to the above terms</label></div><p id="confirmationText" class="mt-4 text-center bg-blue-50 p-3 rounded-lg text-blue-800"></p><div class="flex justify-end mt-6"><button id="finalConfirmBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled>Confirm</button></div></div></div>
+    <div id="filterModal" class="modal-overlay"><div class="modal-content max-w-md"><h3 class="text-2xl font-bold mb-4">Filter Scholars</h3><button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold" onclick="closeModal('filterModal')">&times;</button><div class="space-y-4"><div><label class="block text-sm font-bold mb-2" for="filterScholarType">Scholar Type</label><select id="filterScholarType"><option value="All">All Types</option><option value="Full Time">Full Time</option><option value="Part Time">Part Time</option></select></div></div><div class="flex justify-end space-x-3 mt-6"><button type="button" id="resetFiltersBtn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Reset</button><button type="button" id="applyFiltersBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Apply</button></div></div></div>
+    <div id="evaluatorModal" class="modal-overlay">
+      <div class="modal-content max-w-4xl">
+        <h3 class="text-2xl font-bold mb-6">Set Viva Panels & Evaluators</h3>
+        <button class="absolute top-4 right-4 hover:text-red-500 text-3xl font-bold" onclick="closeModal('evaluatorModal')">&times;</button>
+        <form id="evaluatorForm" class="space-y-6">
+          <div id="evaluatorContainer" class="space-y-6 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar"></div>
+          <div class="flex justify-between items-center pt-6 mt-6 border-t">
+            <div class="flex items-center gap-3">
+                <button type="button" id="addPanelBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg text-sm">+ Add Panel</button>
+                <button type="button" id="removePanelBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm">- Remove Last Panel</button>
+            </div>
+            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg">Save Details</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div id="preparerModal" class="modal-overlay"><div class="modal-content max-w-lg"><h3 class="text-2xl font-bold mb-6">Add Staff Details</h3><button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold" onclick="closeModal('preparerModal')">&times;</button><form id="preparerForm" class="space-y-4"><div><label for="preparerName" class="block text-sm font-bold mb-2">Name</label><input type="text" id="preparerName" required></div><div><label for="preparerId" class="block text-sm font-bold mb-2">Staff ID</label><input type="text" id="preparerId" required></div><div><label for="preparerAffiliation" class="block text-sm font-bold mb-2">Affiliation</label><input type="text" id="preparerAffiliation" required></div><div class="flex justify-end pt-6 mt-6 border-t"><button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg">Add Staff</button></div></form></div></div>
+
+    <script>
+    // --- State Management ---
+    let activeTab = 'Applications';
+    let activeFilters = { scholarType: 'All', searchTerm: '', sortDirection: 'asc', status: 'All' };
+    let currentUser = { id: 'varun.a', name: 'Varun ADHITYA', email: 'varun.a@srm.com', role: 'HOD, CSE', facultyId: 'FOET', departmentId: 'CSE', affiliation: 'SRM IST, KTR' };
+    let vivaEvaluators = [
+        { id: 1, name: 'Evaluator 1', staffId: '', affiliation: '', panel: 1 },
+        { id: 2, name: 'Evaluator 2', staffId: '', affiliation: '', panel: 1 },
+        { id: 3, name: 'Evaluator 3', staffId: '', affiliation: '', panel: 1 }
+    ];
+    let questionPaperPreparers = [];
+    let lastFocusedElement = null; // For keyboard navigation
+
+    // --- Mock Data ---
+    const appData = {
+        scholarList: [
+            { id: 'sch1', regNo: 'APP001', name: 'Ananya Rao', email: 'ananya.r@srm.com', specialization: 'Computer Science Engineering', type: 'Full Time', cgpa: { ug: 8.5, pg: 8.8 }, guideName: 'Dr. Priya Sharma', researchTopic: 'AI in Healthcare Diagnosis', verificationStatus: 'Pending', rejectionReason: null, facultySignatures: [], forwarded: false, examCompleted: false, vivaVoceMarks: {}, vivaVerified: false, marksForwarded: false, applicationTimestamp: '2025-07-20T10:00:00Z', approvalTimestamp: null, forwardingTimestamp: null, marksForwardedTimestamp: null, certificatesLink: '#' },
+            { id: 'sch4', regNo: 'APP004', name: 'Divya Singh', email: 'divya.s@srm.com', specialization: 'Computer Science Engineering', type: 'Full Time', cgpa: { ug: 9.1, pg: 9.3 }, guideName: 'Nandha Kumar i.p.s', researchTopic: 'Blockchain for Supply Chain', verificationStatus: 'Pending', rejectionReason: null, facultySignatures: [], forwarded: false, examCompleted: false, vivaVoceMarks: {}, vivaVerified: false, marksForwarded: false, applicationTimestamp: '2025-07-21T11:30:00Z', approvalTimestamp: null, forwardingTimestamp: null, marksForwardedTimestamp: null, certificatesLink: '#' },
+            { id: 'sch8', regNo: 'APP008', name: 'Gaurav Mehra', email: 'gaurav.m@srm.com', specialization: ' Computer Science Engineering', type: 'Full Time', cgpa: { ug: 7.9, pg: 8.1 }, guideName: 'Dr. Alok Nath', researchTopic: 'Quantum Computing Algorithms', verificationStatus: 'Approved', rejectionReason: null, facultySignatures: ['Nandha Kumar i.p.s', 'Dr. Sunita Williams', 'Dr. Alok Nath'], forwarded: true, examCompleted: true, vivaVoceMarks: {evaluator1: 8, evaluator2: 9, evaluator3: 10}, vivaVerified: false, marksForwarded: false, applicationTimestamp: '2025-07-22T09:00:00Z', approvalTimestamp: '2025-07-25T14:00:00Z', forwardingTimestamp: '2025-07-28T16:00:00Z', marksForwardedTimestamp: null, certificatesLink: '#' },
+            { id: 'sch9', regNo: 'APP009', name: 'Harini Patel', email: 'harini.p@srm.com', specialization: 'Computer Science Engineering', type: 'Part Time', cgpa: { ug: 8.8, pg: 8.5 }, guideName: 'Dr. Sunita Williams', researchTopic: 'IoT in Smart Cities', verificationStatus: 'Rejected', rejectionReason: 'CGPA meets criteria, but prerequisite courses are incomplete.', facultySignatures: [], forwarded: true, examCompleted: false, vivaVoceMarks: {}, vivaVerified: false, marksForwarded: false, applicationTimestamp: '2025-07-23T15:00:00Z', approvalTimestamp: '2025-07-26T10:00:00Z', forwardingTimestamp: '2025-07-28T17:00:00Z', marksForwardedTimestamp: null, certificatesLink: '#' },
+            { id: 'sch10', regNo: 'APP010', name: 'Fatima Sheikh', email: 'fatima.s@srm.com', specialization: 'Computer Science Engineering', type: 'Part Time', cgpa: { ug: 9.5, pg: 9.6 }, guideName: 'Dr. Priya Sharma', researchTopic: 'Cybersecurity for Financial Systems', verificationStatus: 'Approved', rejectionReason: null, facultySignatures: ['Nandha Kumar i.p.s', 'Dr. Sunita Williams', 'Dr. Alok Nath'], forwarded: true, examCompleted: true, vivaVoceMarks: {evaluator1: 10, evaluator2: 10, evaluator3: 8}, vivaVerified: true, marksForwarded: true, applicationTimestamp: '2025-07-24T12:00:00Z', approvalTimestamp: '2025-07-27T11:00:00Z', forwardingTimestamp: '2025-07-30T13:00:00Z', marksForwardedTimestamp: '2025-08-05T17:00:00Z', certificatesLink: '#' },
+            { id: 'sch6', regNo: 'APP006', name: 'Priya Venkatesh', email: 'priya.v@srm.com', specialization: 'Computer Science EngineeringPhysics', type: 'Full Time', cgpa: { ug: 8.9, pg: 9.0 }, guideName: 'Dr. Alok Nath', researchTopic: 'Natural Language Processing for Chatbots', verificationStatus: 'Approved', rejectionReason: null, facultySignatures: [], forwarded: false, examCompleted: false, vivaVoceMarks: {}, vivaVerified: false, marksForwarded: false, applicationTimestamp: '2025-07-25T09:00:00Z', approvalTimestamp: '2025-07-29T11:00:00Z', forwardingTimestamp: null, marksForwardedTimestamp: null, certificatesLink: '#' },
+        ],
+        questionPapers: []
+    };
+
+    // --- Utility Functions ---
+    const showMessageBox = (message, type = 'alert', onConfirm = null) => {
+        const msgBox = document.getElementById('messageBox');
+        if (!msgBox) return;
+        document.getElementById('messageText').textContent = message;
+        const confirmBtn = document.getElementById('messageBoxConfirmBtn');
+        const cancelBtn = document.getElementById('messageBoxCancelBtn');
+        const closeBtn = document.getElementById('messageBoxCloseBtn');
+        confirmBtn.style.display = 'none';
+        cancelBtn.style.display = 'none';
+        closeBtn.style.display = 'none';
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = () => { msgBox.style.display = 'none'; if (onConfirm) onConfirm(false); };
+        closeBtn.onclick = () => msgBox.style.display = 'none';
+
+        if (type === 'confirm') {
+            confirmBtn.style.display = 'inline-flex';
+            cancelBtn.style.display = 'inline-flex';
+            confirmBtn.onclick = () => { msgBox.style.display = 'none'; if (onConfirm) onConfirm(true); };
+        } else {
+            closeBtn.style.display = 'inline-flex';
+        }
+        msgBox.style.display = 'block';
+    };
+
+    // --- Fullscreen Mode ---
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => {
+                showMessageBox(`Error attempting to enable full-screen mode: ${err.message}`, 'alert');
+            });
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    }
+
+    function handleFullScreenChange() {
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        if (!fullscreenBtn) return;
+        const icon = fullscreenBtn.querySelector('i');
+        if (document.fullscreenElement) {
+            icon.setAttribute('data-lucide', 'minimize');
+            fullscreenBtn.title = 'Exit Fullscreen';
+        } else {
+            icon.setAttribute('data-lucide', 'maximize');
+            fullscreenBtn.title = 'Enter Fullscreen';
+        }
+        lucide.createIcons(); // Re-render the icon
+    }
+    
+    // --- Keyboard & Modal Accessibility ---
+    let activeModal = null;
+    const trapFocus = (e) => {
+        if (!activeModal || e.key !== 'Tab') return;
+        const focusableElements = activeModal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey) {
+            if (document.activeElement === firstElement) { lastElement.focus(); e.preventDefault(); }
+        } else {
+            if (document.activeElement === lastElement) { firstElement.focus(); e.preventDefault(); }
+        }
+    };
+
+    const openModal = (modalId) => {
+        lastFocusedElement = document.activeElement;
+        activeModal = document.getElementById(modalId);
+        if (!activeModal) return;
+        activeModal.style.display = 'flex';
+        document.addEventListener('keydown', trapFocus);
+        const firstFocusable = activeModal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (firstFocusable) firstFocusable.focus();
+    };
+
+    const closeModal = (modalId) => {
+        const modal = document.getElementById(modalId);
+        if (modal) modal.style.display = 'none';
+        document.removeEventListener('keydown', trapFocus);
+        activeModal = null;
+        if(lastFocusedElement) lastFocusedElement.focus();
+    };
+
+    function preprocessData() {
+        appData.scholarList.forEach(scholar => {
+            scholar.facultyId = currentUser.facultyId;
+            scholar.departmentId = currentUser.departmentId;
+        });
+    }
+    
+    // --- Initial Load ---
+    window.onload = () => {
+        preprocessData();
+        lucide.createIcons();
+        setupDashboard();
+        loadSettings();
+        
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            document.getElementById('directorPanel').classList.toggle('sidebar-collapsed');
+        });
+
+        document.getElementById('logoutButton').addEventListener('click', (e) => {
+            e.preventDefault();
+            showMessageBox("Are you sure you want to logout?", 'confirm', (confirmed) => {
+                if (confirmed) {
+                    showMessageBox("You have been logged out.", 'alert');
+                }
+            });
+        });
+        
+        const settingsBtn = document.getElementById('settingsBtn');
+        if(settingsBtn) settingsBtn.addEventListener('click', toggleSettingsModal);
+
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        if(closeSettingsBtn) closeSettingsBtn.addEventListener('click', toggleSettingsModal);
+        
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        if(saveSettingsBtn) saveSettingsBtn.addEventListener('click', saveSettings);
+
+        document.getElementById('rejectionForm').addEventListener('submit', (e) => { e.preventDefault(); processRejection(); });
+        document.getElementById('questionPaperForm').addEventListener('submit', handleQuestionPaperFormSubmit);
+        document.getElementById('evaluatorForm').addEventListener('submit', handleSaveEvaluatorDetails);
+        document.getElementById('preparerForm').addEventListener('submit', handleSavePreparerDetails);
+        
+        document.getElementById('fullscreenBtn').addEventListener('click', toggleFullScreen);
+        document.addEventListener('fullscreenchange', handleFullScreenChange);
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && activeModal) closeModal(activeModal.id);
+        });
+    };
+
+    // --- Dashboard Setup ---
+    function setupDashboard() {
+        updateUserInfo(currentUser.name);
+        
+        const sidebar = document.getElementById('sidebar-buttons');
+        const navLinks = sidebar.querySelectorAll('.tab-button');
+        
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                navLinks.forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+                activeTab = this.dataset.tab;
+                activeFilters = { scholarType: 'All', searchTerm: '', sortDirection: 'asc', status: 'All' };
+                
+                const searchInput = document.getElementById('globalSearchInput');
+                searchInput.value = '';
+                searchInput.placeholder = `Search in ${activeTab}...`;
+                
+                renderContent();
+            });
+        });
+        document.querySelector('.tab-button[data-tab="Applications"]').click();
+    }
+    
+    function updateUserInfo(name) {
+        document.getElementById('userNameDisplay').textContent = name;
+        document.getElementById('userRoleDisplay').textContent = currentUser.role;
+        const initials = name.split(' ').map(n => n[0]).join('');
+        document.getElementById('userInitials').textContent = initials;
+    }
+
+    // --- Settings & Notifications ---
+    function toggleSettingsModal() {
+        const settingsModal = document.getElementById('settingsModal');
+        if (settingsModal.style.display === 'flex') {
+           closeModal('settingsModal');
+        } else {
+            document.getElementById('userNameInput').value = currentUser.name;
+            openModal('settingsModal');
+        }
+    }
+    
+    function saveSettings() {
+        const newName = document.getElementById('userNameInput').value.trim();
+        if (newName) {
+            currentUser.name = newName;
+            updateUserInfo(newName);
+            localStorage.setItem('srm-department-username', newName);
+        }
+        const activeThemeOption = document.querySelector('.theme-option button.ring-2');
+        if(activeThemeOption){
+            const themeName = activeThemeOption.dataset.theme;
+            applyTheme(themeName);
+        }
+        toggleSettingsModal();
+        showMessageBox("Settings saved successfully!", 'alert');
+    }
+    
+    function loadSettings() {
+        const savedName = localStorage.getItem('srm-department-username');
+        const savedTheme = localStorage.getItem('srm-department-theme') || 'default';
+        
+        if (savedName) {
+            currentUser.name = savedName;
+            updateUserInfo(savedName);
+        }
+        
+        loadThemeOptions();
+        applyTheme(savedTheme);
+    }
+    
+    const themes = {
+        default: { name: 'SRM Blue', colors: { '--primary-blue': '#0d47a1', '--secondary-blue': '#1e88e5' } },
+        emerald: { name: 'Emerald Sea', colors: { '--primary-blue': '#065f46', '--secondary-blue': '#10b981' } },
+        indigo: { name: 'Royal Indigo', colors: { '--primary-blue': '#4338ca', '--secondary-blue': '#818cf8' } },
+        crimson: { name: 'Crimson Red', colors: { '--primary-blue': '#991b1b', '--secondary-blue': '#f87171' } }
+    };
+
+    function applyTheme(themeName) {
+        const theme = themes[themeName];
+        if (!theme) return;
+        Object.entries(theme.colors).forEach(([key, value]) => {
+            document.documentElement.style.setProperty(key, value);
+        });
+        document.querySelectorAll('.theme-option button').forEach(button => {
+            button.classList.toggle('ring-2', button.dataset.theme === themeName);
+            button.classList.toggle('ring-offset-2', button.dataset.theme === themeName);
+            button.classList.toggle('ring-sky-500', button.dataset.theme === themeName);
+        });
+        localStorage.setItem('srm-department-theme', themeName);
+    }
+    
+    function loadThemeOptions() {
+        const themeOptionsContainer = document.getElementById('theme-options');
+        themeOptionsContainer.innerHTML = Object.entries(themes).map(([key, {name, colors}]) => `
+            <div class="theme-option">
+                <button data-theme="${key}" class="w-full flex flex-col items-center p-2 rounded-lg border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-6 h-6 rounded-full" style="background-color: ${colors['--primary-blue']}"></div>
+                        <div class="w-6 h-6 rounded-full" style="background-color: ${colors['--secondary-blue']}"></div>
+                    </div>
+                    <p class="text-xs text-center mt-2 font-medium">${name}</p>
+                </button>
+            </div>
+        `).join('');
+
+        themeOptionsContainer.addEventListener('click', e => {
+            const button = e.target.closest('button');
+            if (button) {
+                applyTheme(button.dataset.theme);
+            }
+        });
+    }
+
+    function applyFilters(scholars) {
+        const searchTerm = activeFilters.searchTerm.toLowerCase();
+        let filteredScholars = scholars.filter(s =>
+            (activeFilters.scholarType === 'All' || s.type === activeFilters.scholarType) &&
+            (activeFilters.status === 'All' || s.verificationStatus === activeFilters.status) &&
+            (s.name.toLowerCase().includes(searchTerm) || s.regNo.toLowerCase().includes(searchTerm))
+        );
+        filteredScholars.sort((a, b) => {
+            const nameA = a.name.toLowerCase();
+            const nameB = b.name.toLowerCase();
+            return activeFilters.sortDirection === 'asc' ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+        });
+        return filteredScholars;
+    }
+
+    // --- Content Rendering ---
+    function renderContent() {
+        const contentArea = document.getElementById('dashboardContent');
+        const viewRenderers = {
+            'Applications': { view: renderApplicationsView, setup: setupApplicationsListeners, renderTable: renderApplicationsTable },
+            'Approved': { view: renderApprovedView, setup: setupApprovedListeners, renderTable: renderApprovedTable },
+            'Rejected': { view: renderRejectedView, setup: setupRejectedListeners, renderTable: renderRejectedTable },
+            'Forwarded': { view: renderForwardedView, setup: setupForwardedListeners, renderTable: renderForwardedTable },
+            'Viva': { view: renderVivaView, setup: setupVivaListeners, renderTable: renderVivaTable },
+            'QuestionPaper': { view: renderQuestionPaperView, setup: setupQuestionPaperListeners, renderTable: renderQuestionPapersTable }
+        };
+        const renderer = viewRenderers[activeTab];
+        if (renderer) {
+            contentArea.innerHTML = renderer.view();
+            renderer.setup();
+        }
+        lucide.createIcons();
+    }
+
+    // --- Reusable Filter Controls ---
+    function renderFilterControls(prefix) {
+        return `
+            <div class="flex items-center gap-2">
+                <button id="${prefix}SortBtn" title="Sort A-Z / Z-A" class="p-2.5 rounded-lg border bg-white hover:bg-gray-100 text-gray-600"><i data-lucide="arrow-up-down" class="w-5 h-5 pointer-events-none"></i></button>
+                <button id="${prefix}FilterBtn" title="Filter" class="p-2.5 rounded-lg border bg-white hover:bg-gray-100 text-gray-600"><i data-lucide="sliders-horizontal" class="w-5 h-5 pointer-events-none"></i></button>
+            </div>`;
+    }
+
+    function setupFilterListeners(prefix, renderTableFunction, tableId) {
+        const searchInput = document.getElementById('globalSearchInput');
+        const sortBtn = document.getElementById(`${prefix}SortBtn`);
+        const filterBtn = document.getElementById(`${prefix}FilterBtn`);
+
+        const newSearchInput = searchInput.cloneNode(true);
+        searchInput.parentNode.replaceChild(newSearchInput, searchInput);
+
+        newSearchInput.addEventListener('input', (e) => {
+            activeFilters.searchTerm = e.target.value;
+            renderTableFunction();
+        });
+        
+        if(sortBtn) sortBtn.addEventListener('click', () => { activeFilters.sortDirection = activeFilters.sortDirection === 'asc' ? 'desc' : 'asc'; renderTableFunction(); });
+        if(filterBtn) filterBtn.addEventListener('click', () => openFilterModal(renderTableFunction));
+        if (tableId) { const table = document.getElementById(tableId); if (table) table.addEventListener('keydown', handleTableNavigation); }
+        renderTableFunction();
+    }
+
+    function openFilterModal(renderCallback) {
+        document.getElementById('filterScholarType').value = activeFilters.scholarType || 'All';
+        document.getElementById('applyFiltersBtn').onclick = () => { activeFilters.scholarType = document.getElementById('filterScholarType').value; closeModal('filterModal'); renderCallback(); };
+        document.getElementById('resetFiltersBtn').onclick = () => { activeFilters.scholarType = 'All'; document.getElementById('filterScholarType').value = 'All'; closeModal('filterModal'); renderCallback(); };
+        openModal('filterModal');
+    }
+
+    // --- Views & Listeners: Applications ---
+    function renderApplicationsView() {
+        return `<div id="ApplicationsWrapper" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                         <h1 class="text-3xl font-bold">Scholar Application Management</h1>
+                         ${renderFilterControls('app')}
+                    </div>
+                    <div class="bg-white rounded-lg shadow">
+                        <div class="table-responsive"><table id="applicationsTable" class="table"><thead><tr><th>S. No</th><th>App Number</th><th>Name</th><th>Email</th><th>Certificates</th><th>Mode</th><th class="text-center">Actions</th></tr></thead><tbody id="applicationsTableBody"></tbody></table></div>
+                    </div>
+                </div>`;
+    }
+
+    function setupApplicationsListeners() {
+        setupFilterListeners('app', renderApplicationsTable, 'applicationsTable');
+    }
+
+    function renderApplicationsTable() {
+        const tableBody = document.getElementById('applicationsTableBody');
+        const filteredScholars = applyFilters(appData.scholarList.filter(s => s.verificationStatus === 'Pending'));
+        if (filteredScholars.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-500">No pending applications found.</td></tr>`;
+            return;
+        }
+        tableBody.innerHTML = filteredScholars.map((s, index) => `
+            <tr data-scholar-id="${s.id}" tabindex="0" class="focus:bg-sky-50 focus:outline-none">
+                <td>${index + 1}</td>
+                <td>${s.regNo}</td>
+                <td class="font-medium">${s.name}</td>
+                <td>${s.email}</td>
+                <td><a href="https://drive.google.com/drive/folders/1-gQJ5roh0w0djCPPchuNBSKEpYQnVQxG?usp=sharing" target="_blank" class="text-sky-600 hover:underline">View</a></td>
+                <td>${s.type}</td>
+                <td class="action-cell">
+                    <div class="flex justify-center items-center gap-2">
+                        <button onclick="openScholarDetailsModal('${s.id}')" title="View Details" class="p-2 rounded-full bg-blue-100 hover:bg-blue-200 transition-colors"><i data-lucide="eye" class="w-4 h-4 text-blue-600 pointer-events-none"></i></button>
+                        <button onclick="processVerification('Approved', '${s.id}', this)" title="Accept Application" class="p-2 rounded-full bg-green-100 hover:bg-green-200 transition-colors"><i data-lucide="check" class="w-4 h-4 text-green-600 pointer-events-none"></i></button>
+                        <button onclick="openRejectionModal('${s.id}')" title="Reject Application" class="p-2 rounded-full bg-red-100 hover:bg-red-200 transition-colors"><i data-lucide="x" class="w-4 h-4 text-red-600 pointer-events-none"></i></button>
+                    </div>
+                </td>
+            </tr>`).join('');
+        lucide.createIcons();
+    }
+
+    function openScholarDetailsModal(scholarId) {
+        const scholar = appData.scholarList.find(s => s.id === scholarId);
+        if (!scholar) return;
+        document.getElementById('scholarDetailsContent').innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                <div><strong class="text-gray-500 block text-sm">App. No</strong><span>${scholar.regNo}</span></div>
+                <div><strong class="text-gray-500 block text-sm">Name</strong><span>${scholar.name}</span></div>
+                <div><strong class="text-gray-500 block text-sm">Email</strong><span>${scholar.email}</span></div>
+                <div><strong class="text-gray-500 block text-sm">Type</strong><span>${scholar.type}</span></div>
+                <div><strong class="text-gray-500 block text-sm">UG CGPA</strong><span>${scholar.cgpa.ug}</span></div>
+                <div><strong class="text-gray-500 block text-sm">PG CGPA</strong><span>${scholar.cgpa.pg || 'N/A'}</span></div>
+                <div class="md:col-span-2"><strong class="text-gray-500 block text-sm">Guide</strong><span>${scholar.guideName}</span></div>
+                <div class="md:col-span-2"><strong class="text-gray-500 block text-sm">Research Topic</strong><p>${scholar.researchTopic}</p></div>
+            </div>`;
+        openModal('scholarDetailsModal');
+    }
+
+    function openRejectionModal(scholarId) {
+        document.getElementById('rejectionScholarId').value = scholarId;
+        document.getElementById('rejectionReason').value = '';
+        openModal('rejectionModal');
+    }
+
+    function processVerification(status, scholarId, btn) {
+        const scholar = appData.scholarList.find(s => s.id === scholarId);
+        if (!scholar) return;
+        showMessageBox(`Are you sure you want to ${status.toLowerCase()} ${scholar.name}?`, 'confirm', (confirmed) => {
+            if (confirmed) {
+                btn.closest('tr').classList.add('opacity-50', 'pointer-events-none');
+                setTimeout(() => {
+                    scholar.verificationStatus = status;
+                    scholar.approvalTimestamp = new Date().toISOString();
+                    showMessageBox(`Scholar has been ${status.toLowerCase()}.`);
+                    renderApplicationsTable();
+                }, 300);
+            }
+        });
+    }
+
+    function processRejection() {
+        const scholarId = document.getElementById('rejectionScholarId').value;
+        const reason = document.getElementById('rejectionReason').value.trim();
+        if (!reason) { showMessageBox('A reason is required for rejection.'); return; }
+        closeModal('rejectionModal');
+        const activeRow = document.querySelector(`tr[data-scholar-id="${scholarId}"]`);
+        if(activeRow) activeRow.classList.add('opacity-50', 'pointer-events-none');
+        setTimeout(() => {
+            const scholar = appData.scholarList.find(s => s.id === scholarId);
+            if (scholar) { scholar.verificationStatus = 'Rejected'; scholar.rejectionReason = reason; scholar.approvalTimestamp = new Date().toISOString(); }
+            showMessageBox('Scholar has been rejected.');
+            renderContent();
+        }, 300);
+    }
+
+    // --- Views & Listeners: Approved ---
+    function renderApprovedView() {
+        return `<div id="ApprovedWrapper" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-3xl font-bold">Eligible Scholars</h1>
+                        <div class="flex items-center gap-4">
+                            ${renderFilterControls('approved')}
+                            <button id="forwardSelectedApprovedBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled><i data-lucide="send" class="w-4 h-4 inline-block mr-2"></i> Forward Selected</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="table-responsive"><table id="approvedTable" class="table"><thead><tr><th class="text-center"><input type="checkbox" id="selectAllApproved" class="w-4 h-4"></th><th>S. No</th><th>App Number</th><th>Name</th><th>Mode</th><th class="text-center">Actions</th></tr></thead><tbody id="approvedTableBody"></tbody></table></div>
+                    </div>
+                </div>`;
+    }
+
+    function setupApprovedListeners() {
+        setupFilterListeners('approved', renderApprovedTable, 'approvedTable');
+        document.getElementById('selectAllApproved').addEventListener('change', (e) => {
+            document.querySelectorAll('#approvedTableBody .scholar-checkbox').forEach(cb => cb.checked = e.target.checked);
+            updateForwardSelectedButtonState('approved');
+        });
+        document.getElementById('forwardSelectedApprovedBtn').addEventListener('click', handleForwardSelected('approved'));
+    }
+
+    function renderApprovedTable() {
+        const tableBody = document.getElementById('approvedTableBody');
+        const scholars = applyFilters(appData.scholarList.filter(s => s.verificationStatus === 'Approved' && !s.forwarded));
+        if (scholars.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-500">No eligible scholars awaiting forwarding.</td></tr>`;
+            return;
+        }
+        tableBody.innerHTML = scholars.map((s, index) => `
+            <tr data-scholar-id="${s.id}" tabindex="0" class="focus:bg-sky-50 focus:outline-none">
+                <td class="text-center"><input type="checkbox" class="scholar-checkbox w-4 h-4" data-id="${s.id}" onchange="updateForwardSelectedButtonState('approved')"></td>
+                <td>${index + 1}</td>
+                <td>${s.regNo}</td>
+                <td class="font-medium">${s.name}</td>
+                <td>${s.type}</td>
+                <td class="action-cell">
+                    <div class="flex justify-center items-center gap-2">
+                        <button onclick="openConfirmationModal('forward', ['${s.id}'], processForwarding)" title="Forward" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="send" class="w-4 h-4 text-blue-600 pointer-events-none"></i></button>
+                        <button onclick="handleRevertToPending('${s.id}')" title="Revert to Pending" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="undo-2" class="w-4 h-4 text-yellow-600 pointer-events-none"></i></button>
+                    </div>
+                </td>
+            </tr>`).join('');
+        lucide.createIcons();
+    }
+
+    function openConfirmationModal(action, itemIds, onConfirmCallback) {
+        const title = document.getElementById('confirmationModalTitle');
+        const userDetails = document.getElementById('confirmationUserDetails');
+        const confirmText = document.getElementById('confirmationText');
+        const consentCheckbox = document.getElementById('consentCheckbox');
+        const finalConfirmBtn = document.getElementById('finalConfirmBtn');
+        consentCheckbox.checked = false;
+        finalConfirmBtn.disabled = true;
+        if (!currentUser) { showMessageBox("Error: No user is currently logged in."); return; }
+        userDetails.innerHTML = `<p><strong>Admin Name:</strong> ${currentUser.name}</p><p><strong>Role:</strong> ${currentUser.role}</p>`;
+        const scholarNameText = itemIds.length === 1 ? appData.scholarList.find(s => s.id === itemIds[0])?.name || 'this scholar' : `${itemIds.length} scholars`;
+        title.textContent = `Confirm Forwarding for ${scholarNameText}`;
+        confirmText.textContent = `You are about to FORWARD records for ${scholarNameText} to the Faculty.`;
+        finalConfirmBtn.textContent = 'Confirm Forward';
+        finalConfirmBtn.onclick = () => onConfirmCallback(itemIds);
+        consentCheckbox.onchange = () => { finalConfirmBtn.disabled = !consentCheckbox.checked; };
+        openModal('confirmationModal');
+    }
+
+    function processForwarding(scholarIds) {
+        scholarIds.forEach(id => {
+            const scholar = appData.scholarList.find(s => s.id === id);
+            if (scholar) { scholar.forwarded = true; scholar.forwardingTimestamp = new Date().toISOString(); }
+        });
+        closeModal('confirmationModal');
+        showMessageBox(`${scholarIds.length} scholar(s) have been forwarded.`);
+        renderContent();
+    }
+    
+    function handleForwardSelected(type) {
+        return function() {
+            const tableBodyId = type === 'approved' ? 'approvedTableBody' : 'rejectedTableBody';
+            const checkboxes = document.querySelectorAll(`#${tableBodyId} .scholar-checkbox:checked`);
+            const selectedIds = Array.from(checkboxes).map(cb => cb.dataset.id);
+            if (selectedIds.length > 0) openConfirmationModal('forward', selectedIds, processForwarding);
+            else showMessageBox('Please select at least one scholar.');
+        }
+    }
+
+    function updateForwardSelectedButtonState(type) {
+        const buttonId = type === 'approved' ? 'forwardSelectedApprovedBtn' : 'forwardSelectedRejectedBtn';
+        const btn = document.getElementById(buttonId);
+        if(!btn) return;
+        const selectedCount = document.querySelectorAll(`#${type === 'approved' ? 'approvedTableBody' : 'rejectedTableBody'} .scholar-checkbox:checked`).length;
+        btn.disabled = selectedCount === 0;
+    }
+
+    function handleRevertToPending(scholarId) {
+        const scholar = appData.scholarList.find(s => s.id === scholarId);
+        if (!scholar) return;
+        showMessageBox(`Are you sure you want to revert ${scholar.name} to pending?`, 'confirm', (confirmed) => {
+            if (confirmed) {
+                document.querySelector(`tr[data-scholar-id="${scholarId}"]`)?.classList.add('opacity-50', 'pointer-events-none');
+                setTimeout(() => {
+                    Object.assign(scholar, { verificationStatus: 'Pending', approvalTimestamp: null, rejectionReason: null, forwarded: false, forwardingTimestamp: null });
+                    showMessageBox('Scholar status reverted to pending.');
+                    renderContent();
+                }, 300);
+            }
+        });
+    }
+    
+    // --- Views & Listeners: Rejected ---
+    function renderRejectedView() {
+        return `<div id="RejectedWrapper" class="space-y-6">
+                     <div class="flex justify-between items-center">
+                        <h1 class="text-3xl font-bold">Rejected Scholars</h1>
+                        <div class="flex items-center gap-4">
+                            ${renderFilterControls('rejected')}
+                            <button id="forwardSelectedRejectedBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled><i data-lucide="send" class="w-4 h-4 inline-block mr-2"></i> Forward Selected</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="table-responsive"><table id="rejectedTable" class="table"><thead><tr><th class="text-center"><input type="checkbox" id="selectAllRejected" class="w-4 h-4"></th><th>S. No</th><th>App Number</th><th>Name</th><th>Reason</th><th class="text-center">Actions</th></tr></thead><tbody id="rejectedTableBody"></tbody></table></div>
+                    </div>
+                </div>`;
+    }
+
+    function setupRejectedListeners() {
+        setupFilterListeners('rejected', renderRejectedTable, 'rejectedTable');
+        document.getElementById('selectAllRejected').addEventListener('change', (e) => {
+            document.querySelectorAll('#rejectedTableBody .scholar-checkbox').forEach(cb => cb.checked = e.target.checked);
+            updateForwardSelectedButtonState('rejected');
+        });
+        document.getElementById('forwardSelectedRejectedBtn').addEventListener('click', handleForwardSelected('rejected'));
+    }
+
+    function renderRejectedTable() {
+        const tableBody = document.getElementById('rejectedTableBody');
+        const scholars = applyFilters(appData.scholarList.filter(s => s.verificationStatus === 'Rejected' && !s.forwarded));
+        if (scholars.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-500">No rejected scholars awaiting forwarding.</td></tr>`;
+            return;
+        }
+        tableBody.innerHTML = scholars.map((s, index) => `
+            <tr data-scholar-id="${s.id}" tabindex="0" class="focus:bg-sky-50 focus:outline-none">
+                <td class="text-center"><input type="checkbox" class="scholar-checkbox w-4 h-4" data-id="${s.id}" onchange="updateForwardSelectedButtonState('rejected')"></td>
+                <td>${index + 1}</td>
+                <td>${s.regNo}</td>
+                <td class="font-medium">${s.name}</td>
+                <td class="text-xs max-w-xs truncate" title="${s.rejectionReason}">${s.rejectionReason}</td>
+                <td class="action-cell">
+                     <div class="flex justify-center items-center gap-2">
+                        <button onclick="openConfirmationModal('forward', ['${s.id}'], processForwarding)" title="Forward" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="send" class="w-4 h-4 text-blue-600 pointer-events-none"></i></button>
+                        <button onclick="handleRevertToPending('${s.id}')" title="Revert to Pending" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="undo-2" class="w-4 h-4 text-yellow-600 pointer-events-none"></i></button>
+                     </div>
+                </td>
+            </tr>`).join('');
+        lucide.createIcons();
+    }
+
+    // --- Views & Listeners: Forwarded ---
+    function renderForwardedView() {
+        return `<div id="forwardedWrapper" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                         <h1 class="text-3xl font-bold">Forwarded Students</h1>
+                         <div class="flex items-center gap-4">
+                            <div class="flex items-center gap-2 bg-white p-1 rounded-xl shadow-sm border">
+                                <label for="fwdStatusFilter" class="text-sm font-medium pl-2">Status:</label>
+                                <select id="fwdStatusFilter" class="bg-gray-50 border-0 rounded-lg p-2.5 text-sm focus:ring-0">
+                                    <option value="All">All</option>
+                                    <option value="Approved">Approved</option>
+                                    <option value="Rejected">Rejected</option>
+                                </select>
+                            </div>
+                            ${renderFilterControls('fwd')}
+                         </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="table-responsive">
+                            <table id="forwardedTable" class="table">
+                                <thead><tr><th>S. No</th><th>App Number</th><th>Name</th><th>Status</th><th>Forwarded On</th></tr></thead>
+                                <tbody id="forwardedTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+    }
+
+    function setupForwardedListeners() {
+        setupFilterListeners('fwd', renderForwardedTable, 'forwardedTable');
+        document.getElementById('fwdStatusFilter').addEventListener('change', (e) => {
+            activeFilters.status = e.target.value;
+            renderForwardedTable();
+        });
+    }
+
+    function renderForwardedTable() {
+        const tableBody = document.getElementById('forwardedTableBody');
+        const scholars = applyFilters(appData.scholarList.filter(s => s.forwarded));
+        if (scholars.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400">No students have been forwarded yet.</td></tr>`;
+            return;
+        }
+        tableBody.innerHTML = scholars.map((s, index) => `
+            <tr data-scholar-id="${s.id}" class="opacity-80" tabindex="0" class="focus:bg-sky-50 focus:outline-none">
+                <td>${index + 1}</td>
+                <td>${s.regNo}</td>
+                <td class="font-medium">${s.name}</td>
+                <td>
+                    ${s.verificationStatus === 'Approved' 
+                        ? `<span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Approved</span>`
+                        : `<span class="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">Rejected</span>`
+                    }
+                </td>
+                <td>${new Date(s.forwardingTimestamp).toLocaleString()}</td>
+            </tr>`).join('');
+    }
+    
+    // --- Views & Listeners: Viva ---
+    function renderVivaView() {
+        return `<div id="vivaWrapper" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-3xl font-bold">Viva Voce Marks</h1>
+                        <div class="flex items-center gap-4">
+                             ${renderFilterControls('viva')}
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                         <div class="flex justify-between items-center gap-4 flex-wrap">
+                            <p class="text-gray-600 text-sm">Set evaluator details first. Then, enter marks, save, and forward individually or all at once.</p>
+                            <div class="flex items-center gap-4 flex-shrink-0">
+                                <button id="setEvaluatorsBtn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Add Panel</button>
+                                <button id="forwardAllVivaBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg disabled:opacity-50 flex items-center gap-2" disabled><i data-lucide="send" class="w-4 h-4"></i> Forward All</button>
+                                <button id="downloadVivaPdfBtn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Download PDF</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive border rounded-lg">
+                            <table id="vivaTable" class="table">
+                                <thead id="vivaTableHeader"></thead>
+                                <tbody id="vivaMarksTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+    }
+
+    function setupVivaListeners() {
+        setupFilterListeners('viva', renderVivaTable, 'vivaTable');
+        document.getElementById('setEvaluatorsBtn').addEventListener('click', openEvaluatorModal);
+        document.getElementById('downloadVivaPdfBtn').addEventListener('click', downloadVivaPDF);
+        document.getElementById('forwardAllVivaBtn').addEventListener('click', handleForwardAllViva);
+
+        const tableBody = document.getElementById('vivaMarksTableBody');
+        tableBody.addEventListener('click', (e) => {
+            const button = e.target.closest('button');
+            if (!button) return;
+            if (button.classList.contains('save-viva-btn')) handleSaveVivaMarks(button);
+            if (button.classList.contains('forward-viva-btn')) handleForwardSingleViva(button);
+            if (button.classList.contains('edit-viva-btn')) handleEditVivaMarks(button);
+        });
+    }
+
+    function renderVivaTable() {
+        renderVivaTableHeader();
+
+        const tableBody = document.getElementById('vivaMarksTableBody');
+        if (!tableBody) return;
+
+        const scholars = applyFilters(appData.scholarList.filter(
+            s => s.verificationStatus === 'Approved' && s.forwarded && s.examCompleted && !s.marksForwarded
+        ));
+
+        const evaluatorKeys = vivaEvaluators.map((_, i) => `evaluator${i+1}`);
+        const colCount = 2 + evaluatorKeys.length + 2; 
+
+        if (scholars.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="${colCount}" class="text-center py-8 text-gray-400">No scholars are awaiting viva marks entry.</td></tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = scholars.map(s => {
+            const marks = s.vivaVoceMarks || {};
+            const areMarksSaved = Object.keys(marks).length > 0;
+
+            const evaluatorCells = evaluatorKeys.map((key, idx) => {
+                const value = (marks[key] !== undefined && marks[key] !== null) ? marks[key] : '';
+                return `<td class="p-1 text-center">
+                            <input type="number"
+                                class="viva-marks-input w-20 text-center"
+                                data-evaluator="${idx+1}"
+                                value="${value}"
+                                min="0" max="30" ${areMarksSaved ? 'disabled' : ''} />
+                        </td>`;
+            }).join('');
+
+            const numericSaved = evaluatorKeys
+                .map(k => {
+                    const v = marks[k];
+                    return (v !== undefined && v !== '' && v !== null) ? Number(v) : null;
+                })
+                .filter(v => v !== null && !isNaN(v));
+
+            const avgSaved = numericSaved.length > 0 ? (numericSaved.reduce((a,b) => a + b, 0) / numericSaved.length).toFixed(2) : '';
+
+            return `
+            <tr data-scholar-id="${s.id}" tabindex="0" class="focus:bg-sky-50 focus:outline-none">
+                <td class="font-medium">${s.name}</td>
+                <td>${s.regNo || s['Application Number'] || ''}</td>
+                ${evaluatorCells}
+                <td class="text-center font-bold text-lg text-blue-700">
+                <span class="viva-total-marks">${avgSaved}</span>
+                </td>
+                <td class="action-cell">
+                ${areMarksSaved
+                    ? `<div class="flex justify-center items-center gap-2">
+                         <button data-id="${s.id}" title="Edit Marks" class="edit-viva-btn p-2 rounded-md hover:bg-gray-200">
+                           <i data-lucide="edit-3" class="w-4 h-4 text-yellow-600 pointer-events-none"></i>
+                         </button>
+                         <button data-id="${s.id}" title="Forward Marks" class="forward-viva-btn p-2 rounded-md hover:bg-gray-200">
+                           <i data-lucide="send" class="w-4 h-4 text-blue-600 pointer-events-none"></i>
+                         </button>
+                       </div>`
+                    : `<button data-id="${s.id}" class="save-viva-btn bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">Save</button>`
+                }
+                </td>
+            </tr>`;
+        }).join('');
+
+        if (!window._vivaInputDelegated) {
+            document.addEventListener('input', (e) => {
+                if (!e.target.matches('.viva-marks-input')) return;
+                const row = e.target.closest('tr');
+                if (!row) return;
+                updateRowAverage(row);
+            });
+            window._vivaInputDelegated = true;
+        }
+
+        document.querySelectorAll('#vivaMarksTableBody tr').forEach(row => updateRowAverage(row));
+        updateForwardAllVivaButtonState();
+        lucide.createIcons();
+    }
+
+    function updateRowAverage(row) {
+        if (!row) return;
+        const inputs = Array.from(row.querySelectorAll('.viva-marks-input'));
+        const nums = inputs
+            .map(i => {
+                const v = i.value !== undefined ? i.value.trim() : '';
+                if (v === '') return null;
+                const n = Number(v);
+                return (!isNaN(n) && n !== null) ? n : null;
+            })
+            .filter(x => x !== null);
+
+        const totalSpan = row.querySelector('.viva-total-marks');
+        if (!totalSpan) return;
+        if (nums.length === 0) {
+            totalSpan.textContent = '';
+        } else {
+            totalSpan.textContent = (nums.reduce((a,b) => a + b, 0) / nums.length).toFixed(2);
+        }
+    }
+
+    function handleEditVivaMarks(button) {
+        const row = button.closest('tr');
+        const inputs = row.querySelectorAll('.viva-marks-input');
+        inputs.forEach(input => input.disabled = false);
+        
+        const actionCell = row.querySelector('.action-cell');
+        const scholarId = row.dataset.scholarId;
+        actionCell.innerHTML = `<button data-id="${scholarId}" class="save-viva-btn bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">Save</button>`;
+        inputs[0].focus();
+    }
+
+    function handleSaveVivaMarks(button) {
+        const row = button.closest('tr');
+        const scholarId = row.dataset.scholarId;
+        const scholar = appData.scholarList.find(s => s.id === scholarId);
+        if (!scholar) return;
+
+        const inputs = row.querySelectorAll('.viva-marks-input');
+        const marks = {};
+        let isValid = true;
+
+        inputs.forEach(input => {
+            const valStr = input.value.trim();
+            if (valStr === '') { isValid = false; return; }
+            const val = parseInt(valStr, 10);
+            const evaluatorKey = `evaluator${input.dataset.evaluator}`;
+
+            if (isNaN(val) || val < 0 || val > 30) {
+                isValid = false;
+            }
+
+            marks[evaluatorKey] = val;
+        });
+
+        if (!isValid) {
+            showMessageBox('All evaluator fields must have a valid mark between 0 and 30.');
+            return;
+        }
+
+        showMessageBox(`Save these marks for ${scholar.name}?`, 'confirm', (confirmed) => {
+            if (confirmed) {
+                scholar.vivaVoceMarks = marks;
+                showMessageBox('Marks saved successfully.');
+                renderVivaTable();
+            }
+        });
+    }
+    
+    function handleForwardSingleViva(button) {
+        const scholarId = button.dataset.id;
+        processVivaForwarding([scholarId]);
+    }
+    
+    function handleForwardAllViva() {
+        const scholarIdsToForward = appData.scholarList
+            .filter(s => s.forwarded && !s.marksForwarded && Object.keys(s.vivaVoceMarks).length > 0)
+            .map(s => s.id);
+        
+        if (scholarIdsToForward.length > 0) {
+            processVivaForwarding(scholarIdsToForward);
+        } else {
+            showMessageBox('No saved viva marks to forward.');
+        }
+    }
+
+    function processVivaForwarding(scholarIds) {
+         showMessageBox(`Are you sure you want to forward marks for ${scholarIds.length} scholar(s)?`, 'confirm', (confirmed) => {
+            if (confirmed) {
+                scholarIds.forEach(id => {
+                    const scholar = appData.scholarList.find(s => s.id === id);
+                    if (scholar) {
+                        scholar.marksForwarded = true;
+                        scholar.marksForwardedTimestamp = new Date().toISOString();
+                    }
+                });
+                showMessageBox(`${scholarIds.length} scholar(s) viva marks have been forwarded.`);
+                renderContent();
+            }
+        });
+    }
+    
+    function updateForwardAllVivaButtonState() {
+        const canForwardAny = appData.scholarList.some(s => s.forwarded && !s.marksForwarded && Object.keys(s.vivaVoceMarks).length > 0);
+        const btn = document.getElementById('forwardAllVivaBtn');
+        if (btn) btn.disabled = !canForwardAny;
+    }
+
+    function downloadVivaPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const scholarsWithMarks = appData.scholarList.filter(s => s.forwarded && Object.keys(s.vivaVoceMarks || {}).length > 0);
+
+        if (scholarsWithMarks.length === 0) { showMessageBox('No saved viva marks to download.'); return; }
+
+        doc.setFontSize(18);
+        doc.text("Viva Voce Marks Report", 14, 22);
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+        doc.text(`Department: ${currentUser.role}`, 14, 29);
+
+        const evaluatorNames = vivaEvaluators.map(ev => ev.name);
+        const tableColumn = ["S.No", "Name", "Application Number", ...evaluatorNames, "Average"];
+        const tableRows = scholarsWithMarks.map((scholar, index) => {
+            const marks = scholar.vivaVoceMarks || {};
+            const rowMarks = vivaEvaluators.map((_, i) => marks[`evaluator${i+1}`] ?? 'N/A');
+            const numericMarks = vivaEvaluators.map((_, i) => marks[`evaluator${i+1}`]).filter(m => typeof m === 'number');
+            const avg = numericMarks.length > 0 ? (numericMarks.reduce((a, b) => a + b, 0) / numericMarks.length).toFixed(2) : 'N/A';
+            return [index + 1, scholar.name, scholar.regNo, ...rowMarks, avg];
+        });
+
+        doc.autoTable({ head: [tableColumn], body: tableRows, startY: 35, theme: 'grid', headStyles: { fillColor: [22, 160, 133] } });
+        doc.save(`viva-marks-report_${new Date().toISOString().split('T')[0]}.pdf`);
+    }
+
+    function renderEvaluatorPanelFields() {
+        const container = document.getElementById('evaluatorContainer');
+        if (!container) return;
+
+        // Group evaluators by panel
+        const panels = vivaEvaluators.reduce((acc, ev) => {
+            acc[ev.panel] = acc[ev.panel] || [];
+            acc[ev.panel].push(ev);
+            return acc;
+        }, {});
+
+        container.innerHTML = Object.keys(panels).map(panelNumber => {
+            const panelEvaluators = panels[panelNumber];
+            const evaluatorFields = panelEvaluators.map((ev, idx) => {
+                 const i = ev.id;
+                 const externalLabel = ev.name && ev.name.toLowerCase().includes('external') ? ' (External)' : '';
+                 return `
+                 <div class="evaluator-block border p-4 rounded-lg bg-gray-50" data-id="${i}" data-panel="${panelNumber}">
+                    <h5 class="font-semibold mb-3">Member ${idx + 1}${externalLabel}</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold mb-1" for="evaluator${i}Name">Name</label>
+                            <input id="evaluator${i}Name" type="text" value="${ev.name || ''}" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1" for="evaluator${i}Id">Staff ID</label>
+                            <input id="evaluator${i}Id" type="text" value="${ev.staffId || ''}" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1" for="evaluator${i}Affiliation">Affiliation</label>
+                            <input id="evaluator${i}Affiliation" type="text" value="${ev.affiliation || ''}" />
+                        </div>
+                    </div>
+                 </div>
+                 `;
+            }).join('');
+
+            return `
+            <div class="panel-container border-2 border-sky-200 p-4 rounded-lg shadow-sm">
+                <h4 class="text-xl font-bold text-sky-700 border-b-2 border-sky-200 pb-2 mb-4">Panel ${panelNumber}</h4>
+                <div class="space-y-4">
+                    ${evaluatorFields}
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    function openEvaluatorModal() {
+        renderEvaluatorPanelFields();
+
+        document.getElementById('addPanelBtn').onclick = () => {
+            const lastEvaluator = vivaEvaluators.length > 0 ? vivaEvaluators[vivaEvaluators.length - 1] : { panel: 0, id: 0 };
+            const nextPanelNum = lastEvaluator.panel + 1;
+            const nextIdStart = lastEvaluator.id + 1;
+            
+            for (let i = 0; i < 3; i++) {
+                 vivaEvaluators.push({ 
+                    id: nextIdStart + i, 
+                    name: `Evaluator ${nextIdStart + i}`, 
+                    staffId: '', 
+                    affiliation: '', 
+                    panel: nextPanelNum 
+                });
+            }
+            renderEvaluatorPanelFields();
+        };
+
+        document.getElementById('removePanelBtn').onclick = () => {
+            const panelCount = new Set(vivaEvaluators.map(ev => ev.panel)).size;
+            if (panelCount > 1) {
+                const lastPanelNum = vivaEvaluators[vivaEvaluators.length - 1].panel;
+                vivaEvaluators = vivaEvaluators.filter(ev => ev.panel !== lastPanelNum);
+                renderEvaluatorPanelFields();
+            } else {
+                showMessageBox('You must have at least one panel.');
+            }
+        };
+
+        openModal('evaluatorModal');
+    }
+
+    function handleSaveEvaluatorDetails(e) {
+        e.preventDefault();
+        const container = document.getElementById('evaluatorContainer');
+        if (!container) return;
+
+        const newEvs = [];
+        const evaluatorBlocks = container.querySelectorAll('.evaluator-block');
+        
+        evaluatorBlocks.forEach(block => {
+            const id = parseInt(block.dataset.id, 10);
+            const panel = parseInt(block.dataset.panel, 10);
+
+            const nameEl = document.getElementById(`evaluator${id}Name`);
+            const idEl = document.getElementById(`evaluator${id}Id`);
+            const affEl = document.getElementById(`evaluator${id}Affiliation`);
+
+            newEvs.push({
+                id: id,
+                panel: panel,
+                name: nameEl ? nameEl.value.trim() || `Evaluator ${id}` : `Evaluator ${id}`,
+                staffId: idEl ? idEl.value.trim() : '',
+                affiliation: affEl ? affEl.value.trim() : ''
+            });
+        });
+
+        vivaEvaluators = newEvs;
+
+        closeModal('evaluatorModal');
+        showMessageBox('Evaluator details saved.');
+        renderVivaTable();
+    }
+
+    function renderVivaTableHeader() {
+        const thead = document.getElementById('vivaTableHeader');
+        if (!thead) return;
+
+        // Group evaluators by panel
+        const panels = vivaEvaluators.reduce((acc, ev) => {
+            acc[ev.panel] = acc[ev.panel] || [];
+            acc[ev.panel].push(ev);
+            return acc;
+        }, {});
+
+        const panelNumbers = Object.keys(panels);
+
+        // First header row for Panel names
+        const panelHeaderRow = panelNumbers.map(panelNumber => {
+            const evaluatorsInPanel = panels[panelNumber].length;
+            return `<th colspan="${evaluatorsInPanel}" class="border-b border-l" style="text-align: center;">Panel ${panelNumber}</th>`;
+        }).join('');
+
+        // Second header row for Evaluator names
+        const evaluatorHeaderRow = panelNumbers.flatMap(panelNumber => 
+            panels[panelNumber].map(ev => `<th class="font-normal border-l" style="text-align: center;">${ev.name}</th>`)
+        ).join('');
+
+        thead.innerHTML = `
+            <tr>
+                <th rowspan="2" class="align-bottom">Name</th>
+                <th rowspan="2" class="align-bottom">App Number</th>
+                ${panelHeaderRow}
+                <th rowspan="2" class="align-bottom" style="text-align: center;">Average</th>
+                <th rowspan="2" class="align-bottom" style="text-align: center;">Actions</th>
+            </tr>
+            <tr>
+                ${evaluatorHeaderRow}
+            </tr>
+        `;
+    }
+    
+    // --- Views & Listeners: Question Paper ---
+    function renderQuestionPaperView() {
+        return `<div id="questionPaperWrapper" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-3xl font-bold">Question Papers Management</h1>
+                        <button id="addPreparerBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Add Staff</button>
+                    </div>
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead><tr>
+                                        <th>S.No</th>
+                                        <th>Prepared By</th>
+                                        <th class="text-center">Set A</th>
+                                        <th class="text-center">Set B</th>
+                                        <th class="text-center">Actions</th>
+                                </tr></thead>
+                                <tbody id="questionPapersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+    }
+    
+    function setupQuestionPaperListeners() {
+        renderQuestionPapersTable();
+        document.getElementById('addPreparerBtn').addEventListener('click', () => {
+            document.getElementById('preparerForm').reset();
+            openModal('preparerModal');
+        });
+    }
+
+    function handleSavePreparerDetails(e) {
+        e.preventDefault();
+        const name = document.getElementById('preparerName').value.trim();
+        const staffId = document.getElementById('preparerId').value.trim();
+        const affiliation = document.getElementById('preparerAffiliation').value.trim();
+        if (name && staffId && affiliation) {
+            questionPaperPreparers.push({ id: `prep_${Date.now()}`, name, staffId, affiliation });
+            closeModal('preparerModal');
+            renderQuestionPapersTable();
+        } else {
+            showMessageBox('Please fill all staff details.');
+        }
+    }
+
+    function renderQuestionPapersTable() {
+        const tableBody = document.getElementById('questionPapersTableBody');
+        if (questionPaperPreparers.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400">No staff added. Click "Add Staff" to begin.</td></tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = questionPaperPreparers.map((preparer, index) => {
+            const setA = appData.questionPapers.find(p => p.preparerId === preparer.id && p.set === 'Set A');
+            const setB = appData.questionPapers.find(p => p.preparerId === preparer.id && p.set === 'Set B');
+            return `
+                <tr tabindex="0" class="focus:bg-sky-50 focus:outline-none">
+                    <td>${index + 1}</td>
+                    <td>
+                        <div class="font-medium">${preparer.name}</div>
+                        <div class="text-xs text-gray-500">${preparer.staffId} | ${preparer.affiliation}</div>
+                    </td>
+                    <td class="text-center">
+                        ${!setA ? `<button onclick="handleAddSpecificQuestionPaperClick('Set A', '${preparer.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-1 px-3 rounded-lg flex items-center gap-1"><i data-lucide="upload" class="w-3 h-3"></i> Upload Set A</button>` : `<span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Uploaded</span>`}
+                    </td>
+                    <td class="text-center">
+                         ${!setB ? `<button onclick="handleAddSpecificQuestionPaperClick('Set B', '${preparer.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-1 px-3 rounded-lg flex items-center gap-1"><i data-lucide="upload" class="w-3 h-3"></i> Upload Set B</button>` : `<span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Uploaded</span>`}
+                    </td>
+                    <td class="action-cell">
+                        <div class="flex justify-center items-center gap-2">
+                            ${setA ? `<button onclick="window.open('${setA.fileURL}', '_blank')" title="View Set A" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i></button><button onclick="handleRemoveQuestionPaper('${setA.id}')" title="Delete Set A" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i></button>` : ''}
+                            ${setB ? `<button onclick="window.open('${setB.fileURL}', '_blank')" title="View Set B" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i></button><button onclick="handleRemoveQuestionPaper('${setB.id}')" title="Delete Set B" class="p-2 rounded-md hover:bg-gray-200"><i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i></button>` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+        }).join('');
+        lucide.createIcons();
+    }
+
+    function handleAddSpecificQuestionPaperClick(set, preparerId) {
+        const preparer = questionPaperPreparers.find(p => p.id === preparerId);
+        if (!preparer) return;
+        document.getElementById('questionPaperForm').reset();
+        document.getElementById('questionPaperId').value = '';
+        document.getElementById('paperPreparedBy').value = preparer.name;
+        document.getElementById('paperPreparedBy').dataset.preparerId = preparer.id;
+        document.getElementById('paperSet').value = set;
+        openModal('questionPaperModal');
+    }
+
+    function handleQuestionPaperFormSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('questionPaperId').value;
+        const fileInput = document.getElementById('paperFile');
+        const paperSet = document.getElementById('paperSet').value;
+        const preparerId = document.getElementById('paperPreparedBy').dataset.preparerId;
+
+        if (!id && fileInput.files.length === 0) { showMessageBox('Please select a file to upload.'); return; }
+        
+        const paperData = {
+            preparerId: preparerId,
+            set: paperSet,
+            fileName: fileInput.files.length > 0 ? fileInput.files[0].name : (id ? appData.questionPapers.find(p=>p.id===id).fileName : 'N/A'),
+            fileURL: fileInput.files.length > 0 ? URL.createObjectURL(fileInput.files[0]) : (id ? appData.questionPapers.find(p=>p.id===id).fileURL : null),
+            uploadDate: new Date().toISOString()
+        };
+
+        const existingPaperIndex = appData.questionPapers.findIndex(p => p.preparerId === preparerId && p.set === paperSet);
+
+        if (existingPaperIndex > -1) {
+            const oldFileURL = appData.questionPapers[existingPaperIndex].fileURL;
+            if (oldFileURL && oldFileURL !== paperData.fileURL) URL.revokeObjectURL(oldFileURL);
+            appData.questionPapers[existingPaperIndex] = { ...appData.questionPapers[existingPaperIndex], ...paperData };
+        } else {
+            paperData.id = 'qp' + Date.now();
+            appData.questionPapers.push(paperData);
+        }
+
+        closeModal('questionPaperModal');
+        renderQuestionPapersTable();
+        showMessageBox(`Question paper for ${paperSet} ${id ? 'updated' : 'uploaded'} successfully.`);
+    }
+
+    function handleRemoveQuestionPaper(paperId) {
+        const paperIndex = appData.questionPapers.findIndex(p => p.id === paperId);
+        if (paperIndex === -1) return;
+
+        const paper = appData.questionPapers[paperIndex];
+        showMessageBox(`Are you sure you want to remove "${paper.fileName}"?`, 'confirm', (confirmed) => {
+            if (confirmed) {
+                if (paper.fileURL) URL.revokeObjectURL(paper.fileURL);
+                appData.questionPapers.splice(paperIndex, 1);
+                renderQuestionPapersTable();
+                showMessageBox('Question paper removed.');
+            }
+        });
+    }
+
+    // --- KEYBOARD NAVIGATION ---
+    function handleTableNavigation(e) {
+        const table = e.currentTarget;
+        const activeElement = document.activeElement;
+        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) return;
+        
+        e.preventDefault();
+        const rows = Array.from(table.tBodies[0].rows).filter(r => r.style.display !== 'none');
+        if (rows.length === 0) return;
+        
+        let currentRow = activeElement.closest('tr');
+        let currentRowIndex = rows.indexOf(currentRow);
+
+        if (e.key === 'ArrowDown') focusRow(rows[currentRowIndex >= 0 ? Math.min(currentRowIndex + 1, rows.length - 1) : 0]);
+        else if (e.key === 'ArrowUp') focusRow(rows[currentRowIndex >= 0 ? Math.max(currentRowIndex - 1, 0) : 0]);
+        else if (e.key === 'ArrowRight' && currentRow) focusNextAction(currentRow, 1);
+        else if (e.key === 'ArrowLeft' && currentRow) focusNextAction(currentRow, -1);
+        else if ((e.key === 'Enter' || e.key === ' ') && activeElement) {
+            if (activeElement.closest('.action-cell')) activeElement.click();
+            else if (activeElement.tagName === 'TR') {
+                const checkbox = currentRow.querySelector('.scholar-checkbox');
+                if (checkbox) { checkbox.checked = !checkbox.checked; checkbox.dispatchEvent(new Event('change')); }
+                else { const viewButton = currentRow.querySelector('.action-cell button'); if(viewButton) viewButton.click(); }
+            }
+        }
+    }
+
+    function focusRow(row) {
+        if (!row) return;
+        document.querySelectorAll('tr.focused').forEach(r => r.classList.remove('focused'));
+        row.classList.add('focused');
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function focusNextAction(row, direction) {
+        const actionCell = row.querySelector('.action-cell');
+        if (!actionCell) return;
+        const actions = Array.from(actionCell.querySelectorAll('button, a'));
+        if (actions.length === 0) return;
+        let currentIndex = actions.indexOf(document.activeElement);
+        let nextIndex = (currentIndex + direction + actions.length) % actions.length;
+        actions[nextIndex].focus();
+    }
+</script>
+</body>
+</html>
+

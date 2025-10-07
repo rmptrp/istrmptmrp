@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRM IST Admin Panel - Ramapuram</title>
+
+  <!-- External Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Local Tailwind CSS (uncomment after building) -->
+  <!-- <link href="css/tailwind.css" rel="stylesheet"> -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- ✅ Project CSS (adjust path depending on how you open the file) -->
+  <link rel="stylesheet" href="admin2.css">
+</head>
+
+<body class="min-h-screen">
+        <div class="w-full max-w-full px-0">
+    <!-- Message Box -->
+    <div id="messageBox" class="message-box max-w-sm">
+        <p id="messageText" class="text-base"></p>
+        <div class="flex justify-end mt-4 space-x-3">
+            <button id="messageBoxConfirmBtn"
+                class="hidden bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm">Confirm</button>
+            <button id="messageBoxCancelBtn"
+                class="hidden bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm">Cancel</button>
+            <button id="messageBoxCloseBtn"
+                class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg text-sm">Close</button>
+        </div>
+    </div>
+    <!-- Main Panel -->
+    <div id="adminPanel" class="h-screen flex flex-col p-0 w-full">
+        <header id="mainHeader" class="m-2 flex justify-end items-center mb-4 flex-shrink-0">
+            
+            <button id="logoutButton"
+                class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out transform hover:scale-105 flex items-center gap-2">
+                <i data-lucide="log-out" class="w-4 h-4"></i> <a href="loginrmp.html"
+                    class="text-white no-underline">Logout</a>
+            </button>
+        </header>
+        <div class="flex w-full flex-1 overflow-hidden">
+            <!-- Left Sidebar Navigation -->
+            <nav id="mainSidebar"
+                class="w-64 flex-shrink-0 bg-white/5 backdrop-blur-xl flex flex-col shadow-2xl border-r border-white/20 h-full">
+                <div class="p-4 border-b border-white/10">
+                    <div class="flex items-center gap-3">
+                        <img src="https://logodix.com/logo/1787040.png" alt="SRM Logo" class="h-10 w-10" onerror="this.style.display='none'" style="border-radius: 50%;">
+                        <span class="text-xl font-bold text-white tracking-wide">Admin</span>
+                    </div>
+                </div>
+                <div class="nav-container py-4 px-2">
+                    <div class="flex flex-col space-y-1">
+                    <button id="tabDashboard" class="tab-button flex items-center gap-4"><i
+                            data-lucide="layout-dashboard" class="w-5 h-5"></i>Dashboard</button>
+                    <button id="tabCoordinators" class="tab-button flex items-center gap-4"><i data-lucide="book-user"
+                            class="w-5 h-5"></i>Coordinators</button>
+                    <button id="tabDepartments" class="tab-button flex items-center gap-4"><i data-lucide="building-2"
+                            class="w-5 h-5"></i>Faculties</button>
+                    <button id="tabScholarManagement" class="tab-button flex items-center gap-4"><i
+                            data-lucide="graduation-cap" class="w-5 h-5"></i>Scholar Administration</button>
+                    <button id="tabExamination" class="tab-button flex items-center gap-4"><i
+                            data-lucide="clipboard-list" class="w-5 h-5"></i>Examination</button>
+                    <button id="tabSupervisors" class="tab-button flex items-center gap-4"><i data-lucide="user-check"
+                            class="w-5 h-5"></i>Supervisors</button>
+                    <button id="tabQuestionPapers" class="tab-button flex items-center gap-4"><i data-lucide="file-text"
+                            class="w-5 h-5"></i>Question Papers</button>
+                    <button id="tabResult" class="tab-button flex items-center gap-4"><i data-lucide="award"
+                            class="w-5 h-5"></i>Result</button>
+                    <button id="tabWorkflow" class="tab-button flex items-center gap-4"><i
+                            data-lucide="git-pull-request-arrow" class="w-5 h-5"></i>Workflow</button>
+                    <button id="tabPartTimeSplit" class="tab-button flex items-center gap-4"><i
+                            data-lucide="pie-chart" class="w-5 h-5"></i>Part Time Split</button>
+                    <button id="openChecklist" class="tab-button flex items-center gap-4 w-full text-left">
+                      <i data-lucide="check-square" class="w-5 h-5"></i>Checklist
+                    </button>
+                    
+                    </div>
+                </div>
+            </nav>
+            <!-- Main Content Area -->
+            <main id="dashboardContent" class="flex-1 overflow-y-auto custom-scrollbar p-4 w-full">
+                <!-- Content of selected tab will be rendered here -->
+            </main>
+        </div>
+    </div>
+</div>
+    <!-- Modals -->
+    <div id="viewDetailsModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="viewDetailsModalTitle" class="text-2xl font-bold mb-4">Details</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('viewDetailsModal')">&times;</button>
+            <div id="viewDetailsModalContent" class="space-y-2 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+            </div>
+            <div class="flex justify-end mt-6">
+                <button type="button" onclick="closeModal('viewDetailsModal')"
+                    class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Close</button>
+            </div>
+        </div>
+    </div>
+    <div id="adminModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="adminModalTitle" class="text-2xl font-bold mb-4">Add/Edit Admin</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('adminModal')">&times;</button>
+            <form id="adminForm" class="space-y-4">
+                <input type="hidden" id="adminId">
+                <div><label class="block text-sm font-bold mb-2" for="adminName">Name</label><input type="text"
+                        id="adminName" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="adminEmail">Email</label><input type="email"
+                        id="adminEmail" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="adminPassword">Password</label><input
+                        type="password" id="adminPassword" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="adminRole">Role</label><input type="text"
+                        id="adminRole" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="adminCampus">Assigned Campus</label><input
+                        type="text" id="adminCampus" class="w-full py-2 px-3" readonly /></div>
+                <div class="flex justify-end space-x-3"><button type="button" onclick="closeModal('adminModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button
+                        type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Admin</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="coordinatorModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="coordinatorModalTitle" class="text-2xl font-bold mb-4">Add/Edit Coordinator</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('coordinatorModal')">&times;</button>
+            <form id="coordinatorForm" class="space-y-4">
+                <input type="hidden" id="coordinatorId">
+                <div><label class="block text-sm font-bold mb-2" for="coordinatorName">Name</label><input type="text"
+                        id="coordinatorName" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="coordinatorEmail">Email</label><input type="email"
+                        id="coordinatorEmail" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="coordinatorCampus">Campus</label><input
+                        type="text" id="coordinatorCampus" class="w-full py-2 px-3" readonly /></div>
+                <div><label class="block text-sm font-bold mb-2" for="assignedFaculty">Assign Faculty</label><select
+                        id="assignedFaculty" class="w-full py-2 px-3"></select></div>
+                <div class="flex justify-end space-x-3"><button type="button" onclick="closeModal('coordinatorModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button
+                        type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Coordinator</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="viewCoordinatorModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4">Coordinator Details</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('viewCoordinatorModal')">&times;</button>
+            <div id="viewCoordinatorContent"></div>
+        </div>
+    </div>
+    <div id="departmentModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="departmentModalTitle" class="text-2xl font-bold mb-6">Edit Faculty</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('departmentModal')">&times;</button>
+            <form id="departmentForm" class="space-y-4">
+                <input type="hidden" id="departmentId">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-2" for="departmentName">Department Name</label>
+                        <input type="text" id="departmentName" class="w-full py-2 px-3" required />
+                    </div>
+                    <div id="departmentFacultySelectWrapper">
+                        <label class="block text-sm font-bold mb-2" for="departmentFaculty">Faculty</label>
+                        <select id="departmentFaculty" class="w-full py-2 px-3"></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="departmentHOD">Head of Department</label>
+                    <input type="text" id="departmentHOD" class="w-full py-2 px-3" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="departmentHODEmail">HOD Email</label>
+                    <input type="email" id="departmentHODEmail" class="w-full py-2 px-3" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2">Professors</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="newStaffName" placeholder="Enter staff member name"
+                            class="w-full py-2 px-3">
+                        <input type="email" id="newStaffEmail" placeholder="Enter staff member email"
+                            class="w-full py-2 px-3">
+                        <button type="button" id="addStaffBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Add
+                            Staff</button>
+                    </div>
+                    <div id="staffList" class="mt-2 space-y-2"></div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4"><button type="button"
+                        onclick="closeModal('departmentModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button
+                        type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Department</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="viewDepartmentModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4">Faculty Details</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('viewDepartmentModal')">&times;</button>
+            <div id="viewDepartmentContent" class="space-y-4"></div>
+        </div>
+    </div>
+    <div id="scholarModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="scholarModalTitle" class="text-2xl font-bold mb-4">Add/Edit Scholar</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('scholarModal')">&times;</button>
+            <form id="scholarForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="hidden" id="scholarId">
+                <div><label class="block text-sm font-bold mb-2" for="scholarName">Name</label><input type="text"
+                        id="scholarName" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="scholarEmail">Email</label><input type="email"
+                        id="scholarEmail" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="scholarFaculty">Faculty</label><select
+                        id="scholarFaculty" class="w-full py-2 px-3"></select></div>
+                <div><label class="block text-sm font-bold mb-2" for="scholarDepartment">Department</label><select
+                        id="scholarDepartment" class="w-full py-2 px-3"></select></div>
+                <div><label class="block text-sm font-bold mb-2" for="scholarType">Type</label><select id="scholarType"
+                        class="w-full py-2 px-3">
+                        <option>Full Time</option>
+                        <option>Part Time</option>
+                    </select></div>
+                <div><label class="block text-sm font-bold mb-2" for="scholarUgCgpa">UG CGPA</label><input type="number"
+                        step="0.1" id="scholarUgCgpa" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="scholarPgCgpa">PG CGPA</label><input type="number"
+                        step="0.1" id="scholarPgCgpa" class="w-full py-2 px-3" /></div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold mb-2" for="scholarCertificates">Upload Certificates</label>
+                    <div class="space-y-2">
+                        <input type="file" id="scholarCertificates" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" 
+                               class="w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100" />
+                        <div class="flex gap-2">
+                            <input type="text" id="scholarDriveLink" placeholder="Or enter Google Drive link" 
+                                   class="flex-1 py-2 px-3" />
+                            <button type="button" id="validateDriveLink" 
+                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg text-sm">
+                                Validate
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="eligibilityPreview" class="md:col-span-2 bg-slate-800/50 p-3 rounded-lg hidden">
+                    <h4 class="font-bold mb-1 text-indigo-300">Eligibility Preview</h4>
+                    <div id="eligibilityDetails"></div>
+                </div>
+                <div class="md:col-span-2 flex justify-end space-x-3 mt-4"><button type="button"
+                        onclick="closeModal('scholarModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button
+                        type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Scholar</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="duplicatesModal" class="modal-overlay">
+        <div class="modal-content max-w-4xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold">Duplicate Scholar Entries</h3>
+                <button id="downloadDuplicatesBtn"
+                    class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download Duplicates
+                </button>
+            </div>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('duplicatesModal')">&times;</button>
+            <div id="duplicatesContent" class="max-h-[70vh] overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </div>
+    <div id="supervisorModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="supervisorModalTitle" class="text-2xl font-bold mb-4">Add/Edit Supervisor</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('supervisorModal')">&times;</button>
+            <form id="supervisorForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="hidden" id="supervisorId">
+                <div><label class="block text-sm font-bold mb-2" for="supervisorName">Name</label><input type="text"
+                        id="supervisorName" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="supervisorEmail">Email</label><input type="email"
+                        id="supervisorEmail" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="supervisorFaculty">Faculty</label><select
+                        id="supervisorFaculty" class="w-full py-2 px-3"></select></div>
+                <div><label class="block text-sm font-bold mb-2" for="supervisorDepartment">Department</label><select
+                        id="supervisorDepartment" class="w-full py-2 px-3"></select></div>
+                <div class="md:col-span-2"><label class="block text-sm font-bold mb-2"
+                        for="supervisorSpecialization">Specialization</label><input type="text"
+                        id="supervisorSpecialization" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="maxFullTimeScholars">Max Full Time</label><input
+                        type="number" id="maxFullTimeScholars" class="w-full py-2 px-3" required /></div>
+                <div><label class="block text-sm font-bold mb-2" for="maxPartTimeScholars">Max Part Time</label><input
+                        type="number" id="maxPartTimeScholars" class="w-full py-2 px-3" required /></div>
+                <div class="md:col-span-2 flex justify-end space-x-3 mt-4"><button type="button"
+                        onclick="closeModal('supervisorModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button
+                        type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Supervisor</button></div>
+            </form>
+        </div>
+    </div>
+    <div id="assignScholarModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4">Assign Scholar to Supervisor</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('assignScholarModal')">&times;</button>
+            <div id="supervisorInfo" class="bg-slate-800/50 p-4 rounded-lg mb-4"></div>
+            <form id="assignScholarForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="scholarSelect">Select Scholar</label>
+                    <select id="scholarSelect" class="w-full py-2 px-3" required>
+                        <option value="">Choose a scholar...</option>
+                    </select>
+                </div>
+                <div id="scholarDetails" class="bg-slate-700/50 p-4 rounded-lg hidden"></div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" onclick="closeModal('assignScholarModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit"
+                        class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg">Assign
+                        Scholar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="viewAssignmentsModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4">Supervisor Assignments</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('viewAssignmentsModal')">&times;</button>
+            <div id="assignmentsContent"></div>
+        </div>
+    </div>
+    <div id="cgpaCriteriaModal" class="modal-overlay">
+        <div class="modal-content max-w-2xl">
+            <h3 class="text-2xl font-bold mb-4">Manage CGPA Eligibility Criteria</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('cgpaCriteriaModal')">&times;</button>
+            <div id="criteriaContent" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2"></div>
+            <div class="flex justify-end space-x-3 mt-6">
+                <button type="button" onclick="closeModal('cgpaCriteriaModal')"
+                    class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                <button id="saveCriteriaBtn"
+                    class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                    Changes</button>
+            </div>
+        </div>
+    </div>
+    <div id="uploadModal" class="modal-overlay">
+        <div class="modal-content max-w-4xl">
+            <h3 id="uploadModalTitle" class="text-2xl font-bold mb-4">Upload Scholar List (Excel)</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('uploadModal')">&times;</button>
+            <form id="uploadForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-bold mb-2">Select Excel File</label>
+                    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv"
+                        class="w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100"
+                        required />
+                </div>
+                <div id="fileUploadOptions" class="hidden space-y-6 pt-4 border-t border-white/20">
+                    <div>
+                        <label for="rowsToIgnore" class="block text-sm font-bold mb-2">Number of rows to ignore (e.g.,
+                            for extra headers)</label>
+                        <input type="number" id="rowsToIgnore" value="0" min="0" class="w-full md:w-1/3 py-2 px-3">
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold mb-2">Map Excel Columns to Scholar Fields</h4>
+                        <p class="text-sm text-gray-400 mb-4">Select which column in your Excel file corresponds to each
+                            required field. Use the buttons below to add more fields.</p>
+                        <div id="fieldMappingContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t border-white/20 space-y-4">
+                        <h4 class="text-lg font-bold mb-2">Field Expansion</h4>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <button type="button" id="addAllFieldsBtn"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg text-sm">
+                                + Add All Standard Fields
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <label for="numCustomFields" class="text-sm font-bold">Custom Fields to Add:</label>
+                                <input type="number" id="numCustomFields" min="0" max="10" placeholder="e.g., 3"
+                                    class="w-24 py-2 px-3">
+                            </div>
+                        </div>
+                        <div id="customFieldsContainer"
+                            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4"></div>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeModal('uploadModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                    <button id="uploadProcessBtn" type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Upload
+                        & Process</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="rejectionModal" class="modal-overlay">
+        <div class="modal-content max-w-md">
+            <h3 id="rejectionModalTitle" class="text-2xl font-bold mb-4">Rejection Reason</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('rejectionModal')">&times;</button>
+            <form id="rejectionForm" class="space-y-4">
+                <input type="hidden" id="rejectionItemId">
+                <input type="hidden" id="rejectionItemType">
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="rejectionReason">Please provide a reason for
+                        rejection:</label>
+                    <textarea id="rejectionReason" rows="4" class="w-full py-2 px-3" required></textarea>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('rejectionModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit"
+                        class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Confirm
+                        Rejection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="vivaModal" class="modal-overlay">
+        <div class="modal-content max-w-md">
+            <h3 class="text-2xl font-bold mb-4">Enter Viva Marks</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('vivaModal')">&times;</button>
+            <form id="vivaForm" class="space-y-4">
+                <input type="hidden" id="vivaScholarId">
+                <input type="hidden" id="vivaExamId">
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="vivaMarks">Viva Marks (out of 30)</label>
+                    <input type="number" id="vivaMarks" min="0" max="30" class="w-full py-2 px-3" required />
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('vivaModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Marks</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="uploadQuestionPaperModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4">Upload Question Paper</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('uploadQuestionPaperModal')">&times;</button>
+            <form id="questionPaperForm" class="space-y-4">
+                <input type="hidden" id="questionPaperId">
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="paperTitle">Paper Title / Subject</label>
+                    <input type="text" id="paperTitle" class="w-full py-2 px-3" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="paperFaculty">Faculty</label>
+                    <select id="paperFaculty" class="w-full py-2 px-3" required></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="paperDepartment">Department</label>
+                    <select id="paperDepartment" class="w-full py-2 px-3" required></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="paperFile">Upload File (PDF, DOCX)</label>
+                    <input type="file" id="paperFile"
+                        class="w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100"
+                        accept=".pdf,.doc,.docx" />
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('uploadQuestionPaperModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit"
+                        class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-2 px-4 rounded-lg">Save
+                        Paper</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="filterModal" class="modal-overlay">
+        <div class="modal-content max-w-md">
+            <h3 class="text-2xl font-bold mb-4">Filter Departments</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('filterModal')">&times;</button>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="filterFaculty">Filter by Faculty</label>
+                    <select id="filterFaculty" class="w-full py-2 px-3">
+                        <option value="">All Faculties</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="filterDepartment">Filter by Department</label>
+                    <select id="filterDepartment" class="w-full py-2 px-3">
+                        <option value="">All Departments</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-3 mt-6">
+                <button type="button" id="resetFilters"
+                    class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Reset</button>
+                <button type="button" id="applyFilters"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Apply</button>
+            </div>
+        </div>
+    </div>
+    <div id="pdfViewerModal" class="modal-overlay">
+        <div class="modal-content max-w-5xl">
+            <h3 id="pdfViewerTitle" class="text-2xl font-bold mb-4">Question Paper</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('pdfViewerModal')">&times;</button>
+            <div class="mt-2 h-[70vh]">
+                <iframe id="pdfViewerFrame" class="w-full h-full rounded-lg bg-slate-900" frameborder="0"></iframe>
+            </div>
+        </div>
+    </div>
+    <div id="scholarFilterModal" class="modal-overlay">
+        <div class="modal-content max-w-md">
+            <h3 class="text-2xl font-bold mb-4">Filter Scholars</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('scholarFilterModal')">&times;</button>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="schFilterFaculty">Filter by Faculty</label>
+                    <select id="schFilterFaculty" class="w-full py-2 px-3">
+                        <option value="">All Faculties</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="schFilterDepartment">Filter by Department</label>
+                    <select id="schFilterDepartment" class="w-full py-2 px-3">
+                        <option value="">All Departments</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="schFilterType">Scholar Type</label>
+                    <select id="schFilterType" class="w-full py-2 px-3">
+                        <option value="">All Types</option>
+                        <option value="Full Time">Full Time</option>
+                        <option value="Part Time">Part Time</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-3 mt-6">
+                <button type="button" id="resetScholarFilters"
+                    class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Reset</button>
+                <button type="button" id="applyScholarFilters"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Apply</button>
+            </div>
+        </div>
+    </div>
+    <!-- Workflow Modals -->
+    <div id="adminActionModal" class="modal-overlay">
+        <div class="modal-content max-w-md">
+            <h3 id="adminActionModalTitle" class="text-2xl font-bold mb-4">Admin Verification</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('adminActionModal')">&times;</button>
+            <form id="adminActionForm" class="space-y-4">
+                <input type="hidden" id="adminActionScholarId">
+                <input type="hidden" id="adminActionDecision">
+                <div id="adminReasonContainer" class="hidden">
+                    <label class="block text-sm font-bold mb-2" for="adminRejectionReason">Reason for Rejection</label>
+                    <textarea id="adminRejectionReason" rows="3" class="w-full py-2 px-3"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" for="adminVerifierName">Your Name (Admin)</label>
+                    <select id="adminVerifierName" class="w-full py-2 px-3" required></select>
+                </div>
+                <p id="adminActionConfirmationText" class="text-center text-lg p-4 bg-slate-700/50 rounded-lg"></p>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('adminActionModal')"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" id="adminActionConfirmBtn"
+                        class="text-white font-bold py-2 px-4 rounded-lg"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="timelineModal" class="modal-overlay">
+        <div class="modal-content max-w-2xl">
+            <h3 class="text-2xl font-bold mb-4">Workflow Timeline</h3>
+            <button class="absolute top-4 right-4 hover:text-pink-400 text-3xl font-bold"
+                onclick="closeModal('timelineModal')">&times;</button>
+            <div id="timelineContent" class="relative border-l-2 border-slate-600 ml-4 pl-8 py-4 space-y-8"></div>
+        </div>
+    </div> 
+<!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_STORAGE_BUCKET",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    firebase.initializeApp(firebaseConfig);
+  </script>
+
+  <!-- ✅ Project JS -->
+  <script>
+    // Make the admin data available globally
+    window.appData = {
+      RMP: {
+        scholarList: []
+      }
+    };
+
+    // Function to update the global appData when the page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set the scholar list from the admin data
+      if (typeof appData !== 'undefined' && appData.RMP) {
+        window.appData.RMP.scholarList = appData.RMP.scholarList || [];
+      }
+
+      // Handle opening the Checklist module
+      const openChecklistBtn = document.getElementById('openChecklist');
+      if (openChecklistBtn) {
+        openChecklistBtn.addEventListener('click', () => {
+          // Open in a new tab with proper data passing
+          const checklistWindow = window.open('checklist.html', '_parent');
+          
+          // When the new window loads, pass the data
+          const checkData = setInterval(() => {
+            try {
+              if (checklistWindow && checklistWindow.document.readyState === 'complete') {
+                checklistWindow.appData = JSON.parse(JSON.stringify(window.appData));
+                clearInterval(checkData);
+              }
+            } catch (e) {
+              console.warn('Could not pass data to checklist window:', e);
+              clearInterval(checkData);
+            }
+          }, 100);
+        });
+      }
+    });
+  </script>
+  <script src="admin2.js"></script> 
+  <!-- OR use three/js/admin2.js if you open http://127.0.0.1:5503/admin2.html -->
+</body>
+</html>

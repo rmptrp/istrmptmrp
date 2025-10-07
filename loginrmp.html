@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRM IST Role-Based Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #005c97;
+            --secondary-blue: #363795;
+            --gold: #d4af37;
+            --text-light: #ffffff;
+            --text-dark: #333;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #eef2f5;
+            color: var(--text-dark);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Static background */
+        .banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+            background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://srmrmp.edu.in/wp-content/uploads/2022/01/3-scaled.jpg');
+            background-size: cover;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Simplified Header */
+        header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 40px;
+            background: transparent;
+            position: fixed;
+            top: 0;
+            z-index: 1000;
+            transition: background-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        
+        header.scrolled {
+            background: var(--primary-blue);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .logo {
+            height: 60px;
+            margin-right: 15px;
+        }
+        
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        nav a {
+            color: var(--text-light);
+            text-decoration: none;
+            margin-left: 25px;
+            font-weight: 500;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        nav a:hover {
+            color: var(--gold);
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            background: var(--gold);
+            left: 0;
+            bottom: -5px;
+            transition: width 0.3s;
+        }
+
+        nav a:hover::after {
+            width: 100%;
+        }
+
+        /* Main content styling */
+        main {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            flex-grow: 1;
+            padding: 40px 20px;
+            padding-top: 120px; /* Offset for fixed header */
+        }
+
+        .login-title-section {
+            animation: fadeUp 1s ease forwards;
+            margin-bottom: 2rem;
+        }
+
+        .login-title-section h2 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--text-light);
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.7);
+        }
+
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .role-buttons-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            animation: fadeUp 1.2s ease forwards;
+        }
+
+        .role-button {
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease-in-out;
+            background-color: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #e5e7eb;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .role-button:hover:not(.active) {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .role-button.active {
+            background-color: var(--text-light);
+            color: var(--primary-blue);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+            transform: scale(1.1);
+        }
+
+        .glassmorphic-card {
+            background-color: rgba(10, 25, 47, 0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 1rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+            padding: 2.5rem;
+            color: #e5e7eb;
+            animation: fadeIn 0.7s ease-in-out;
+            width: 100%;
+            max-width: 28rem;
+            margin: 0 auto;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .login-form-container { display: none; }
+        .login-form-container.active { display: block; }
+        
+        .input-group .icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #9ca3af; }
+        .input-group .password-toggle-icon { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); cursor: pointer; color: #9ca3af;}
+        .input-field { 
+            color: var(--text-dark) !important;
+            padding-left: 3rem !important;
+            width: 100%;
+            border-radius: 0.5rem;
+            border: 1px solid transparent;
+            padding: 0.75rem 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--gold);
+        }
+        .input-field.input-error {
+            border-color: #ef4444; /* red-500 */
+        }
+        .input-field.input-error:focus {
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4);
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background-color: var(--primary-blue);
+            color: var(--text-light);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .login-button:hover {
+            background: var(--gold);
+            color: var(--text-dark);
+            transform: translateY(-3px);
+        }
+        
+        .error-message {
+            min-height: 1.25rem; /* Reserve space for one line of text */
+            color: #f87171; /* red-400 */
+            font-size: 0.875rem;
+            text-align: left;
+            margin-top: 0.25rem;
+        }
+
+        .forgot-password-link {
+            color: #9ca3af; /* gray-400 */
+            font-size: 0.875rem;
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+        .forgot-password-link:hover {
+            color: var(--gold);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            z-index: 1050;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            position: relative;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-message {
+            min-height: 1.25rem;
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+        }
+        .modal-message.success { color: #4ade80; /* green-400 */ }
+        .modal-message.error { color: #f87171; /* red-400 */ }
+
+
+        /* Simplified Footer */
+        footer {
+            background: var(--primary-blue);
+            padding: 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .footer-bottom {
+            width: 100%;
+            margin: 0 auto;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+         .footer-bottom a {
+            color: var(--gold);
+            margin: 0 10px;
+            text-decoration: none;
+        }
+         .footer-bottom a:hover { text-decoration: underline; }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            header { flex-direction: column; padding: 15px 20px; text-align: center; }
+            header h1 { font-size: 1.2rem; }
+            nav { margin-top: 10px; }
+            .login-title-section h2 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="banner"></div>
+
+    <header>
+      <div class="logo-container">
+        <img src="https://srmrmp.edu.in/wp-content/uploads/2025/02/New-Logo-SRM-02-1-768x335.png" alt="SRM Logo" class="logo">
+        <h1>Ramapuram Campus Portal</h1>
+      </div>
+      <nav>
+        <a href="home_1.HTML">Back to Home</a>
+      </nav>
+    </header>
+
+    <main>
+        <div class="login-title-section">
+            <h2>Select your role to access the portal</h2>
+        </div>
+        
+        <div class="w-full max-w-4xl">
+            <div class="role-buttons-container">
+                <button class="role-button active" data-role="director"><i data-lucide="crown"></i>Director</button>
+                <button class="role-button" data-role="admin"><i data-lucide="user-cog"></i>Admin</button>
+                <button class="role-button" data-role="coordinator"><i data-lucide="book-open"></i>Coordinator</button>
+                <button class="role-button" data-role="department"><i data-lucide="building-2"></i>Department</button>
+            </div>
+
+            <!-- Login Form Containers -->
+            <div id="director-login-container" class="login-form-container active">
+                <div class="glassmorphic-card">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-white">Director Login</h3>
+                    </div>
+                    <form class="login-form" data-role="director" novalidate>
+                        <div class="relative input-group mb-4">
+                            <i data-lucide="mail" class="icon"></i>
+                            <input type="email" class="input-field email-input" placeholder="Enter your email" required />
+                        </div>
+                        <div class="relative input-group">
+                             <i data-lucide="lock" class="icon"></i>
+                            <input type="password" class="input-field password-input" placeholder="Enter your password" required />
+                            <div class="password-toggle-icon"><i data-lucide="eye"></i></div>
+                        </div>
+                        <p class="error-message"></p>
+                        <div class="text-right mt-2">
+                           <a class="forgot-password-link">Forgot Password?</a>
+                        </div>
+                        <button type="submit" class="login-button">Sign In</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="admin-login-container" class="login-form-container">
+                <div class="glassmorphic-card">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-white">Admin Login</h3>
+                    </div>
+                     <form class="login-form" data-role="admin" novalidate>
+                        <div class="relative input-group mb-4">
+                           <i data-lucide="mail" class="icon"></i>
+                           <input type="email" class="input-field email-input" placeholder="Enter your email" required />
+                        </div>
+                        <div class="relative input-group">
+                           <i data-lucide="lock" class="icon"></i>
+                           <input type="password" class="input-field password-input" placeholder="Enter your password" required />
+                           <div class="password-toggle-icon"><i data-lucide="eye"></i></div>
+                        </div>
+                        <p class="error-message"></p>
+                        <div class="text-right mt-2">
+                           <a class="forgot-password-link">Forgot Password?</a>
+                        </div>
+                        <button type="submit" class="login-button">Sign In</button>
+                    </form>
+                </div>
+            </div>
+            
+            <div id="coordinator-login-container" class="login-form-container">
+                 <div class="glassmorphic-card">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-white">Coordinator Login</h3>
+                    </div>
+                    <form class="login-form" data-role="coordinator" novalidate>
+                        <div class="relative input-group mb-4">
+                           <i data-lucide="mail" class="icon"></i>
+                           <input type="email" class="input-field email-input" placeholder="Enter your email" required />
+                        </div>
+                        <div class="relative input-group">
+                           <i data-lucide="lock" class="icon"></i>
+                           <input type="password" class="input-field password-input" placeholder="Enter your password" required />
+                           <div class="password-toggle-icon"><i data-lucide="eye"></i></div>
+                        </div>
+                        <p class="error-message"></p>
+                        <div class="text-right mt-2">
+                           <a class="forgot-password-link">Forgot Password?</a>
+                        </div>
+                        <button type="submit" class="login-button">Sign In</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="department-login-container" class="login-form-container">
+                <div class="glassmorphic-card">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-white">Department Login</h3>
+                    </div>
+                    <form class="login-form" data-role="department" novalidate>
+                       <div class="relative input-group mb-4">
+                           <i data-lucide="mail" class="icon"></i>
+                           <input type="email" class="input-field email-input" placeholder="Enter your email" required />
+                        </div>
+                        <div class="relative input-group">
+                           <i data-lucide="lock" class="icon"></i>
+                           <input type="password" class="input-field password-input" placeholder="Enter your password" required />
+                           <div class="password-toggle-icon"><i data-lucide="eye"></i></div>
+                        </div>
+                        <p class="error-message"></p>
+                        <div class="text-right mt-2">
+                           <a class="forgot-password-link">Forgot Password?</a>
+                        </div>
+                        <button type="submit" class="login-button">Sign In</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Forgot Password Modal -->
+    <div id="forgot-password-modal" class="modal-overlay">
+        <div class="modal-content glassmorphic-card">
+            <div class="text-center mb-6">
+                <h3 class="text-2xl font-bold text-white">Reset Password</h3>
+            </div>
+            <form id="forgot-password-form" novalidate>
+                <p class="text-gray-300 text-sm mb-4">Enter your email address and we will send you a link to reset your password.</p>
+                <div class="relative input-group">
+                    <i data-lucide="mail" class="icon"></i>
+                    <input type="email" id="reset-email-input" class="input-field" placeholder="Enter your email" required />
+                </div>
+                <p id="modal-message" class="modal-message"></p>
+                <button type="submit" class="login-button">Send Reset Link</button>
+                <button type="button" id="close-modal-btn" class="w-full text-gray-400 mt-2 hover:text-white transition">Cancel</button>
+            </form>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="footer-bottom">
+            <p>&copy; 2025 SRM Institute of Science and Technology. All Rights Reserved.</p>
+            <p><a href="#">Privacy Policy</a> | <a href="#">Terms of Use</a></p>
+        </div>
+    </footer>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDVhc5em6U59_iIroSpBIpjMVOoNyddVUc",
+            authDomain: "srmauth-12265.firebaseapp.com",
+            projectId: "srmauth-12265",
+            storageBucket: "srmauth-12265.appspot.com",
+            messagingSenderId: "57001156711",
+            appId: "1:57001156711:web:8ee4a8ea760d96073374c2",
+            measurementId: "G-WFXET44ND5"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const roleConfig = {
+            director: { email: "director@gmail.com", redirect: "./srmrmp.html" },
+            admin: { email: "admin@gmail.com", redirect: "./admin2.html" },
+            coordinator: { email: "researchco@gmail.com", redirect: "./Foet2.html" },
+            department: { email: "departmentcse@gmail.com", redirect: "./depat.html" }
+        };
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const header = document.querySelector('header');
+            const modal = document.getElementById('forgot-password-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const forgotPasswordForm = document.getElementById('forgot-password-form');
+            const resetEmailInput = document.getElementById('reset-email-input');
+            const modalMessage = document.getElementById('modal-message');
+
+            window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 50));
+            
+            const showLoginForm = (role) => {
+                document.querySelectorAll('.login-form-container').forEach(c => c.classList.remove('active'));
+                document.querySelectorAll('.role-button').forEach(b => b.classList.remove('active'));
+                document.getElementById(`${role}-login-container`)?.classList.add('active');
+                document.querySelector(`.role-button[data-role="${role}"]`)?.classList.add('active');
+            };
+
+            const openModal = () => modal.classList.add('active');
+            const closeModal = () => {
+                modal.classList.remove('active');
+                // Clear form on close
+                setTimeout(() => {
+                    resetEmailInput.value = '';
+                    resetEmailInput.classList.remove('input-error');
+                    modalMessage.textContent = '';
+                    modalMessage.className = 'modal-message';
+                }, 300);
+            }
+
+            document.querySelectorAll('.role-button').forEach(button => {
+                button.addEventListener('click', () => showLoginForm(button.dataset.role));
+            });
+            
+            document.querySelectorAll('.forgot-password-link').forEach(link => {
+                link.addEventListener('click', openModal);
+            });
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if(e.target === modal) closeModal();
+            });
+
+            forgotPasswordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = resetEmailInput.value;
+                modalMessage.textContent = '';
+                modalMessage.className = 'modal-message';
+                resetEmailInput.classList.remove('input-error');
+
+                if(!email) {
+                    modalMessage.textContent = 'Please enter your email address.';
+                    modalMessage.classList.add('error');
+                    resetEmailInput.classList.add('input-error');
+                    return;
+                }
+
+                sendPasswordResetEmail(auth, email)
+                    .then(() => {
+                        modalMessage.textContent = 'Success! A password reset link has been sent to your email.';
+                        modalMessage.classList.add('success');
+                    })
+                    .catch((error) => {
+                        console.error('Password reset error:', error.code, error.message);
+                        let message = 'Failed to send reset link. Please try again.';
+                        if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email') {
+                            message = 'This email is not registered. Please check and try again.';
+                        }
+                        modalMessage.textContent = message;
+                        modalMessage.classList.add('error');
+                        resetEmailInput.classList.add('input-error');
+                    });
+            });
+
+            document.querySelectorAll('.login-form').forEach(form => {
+                const emailInput = form.querySelector('.email-input');
+                const passwordInput = form.querySelector('.password-input');
+                const errorMessage = form.querySelector('.error-message');
+
+                const clearErrors = () => {
+                    errorMessage.textContent = '';
+                    emailInput.classList.remove('input-error');
+                    passwordInput.classList.remove('input-error');
+                }
+                
+                // Clear errors when user starts typing
+                emailInput.addEventListener('input', clearErrors);
+                passwordInput.addEventListener('input', clearErrors);
+
+
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    clearErrors();
+
+                    const role = form.dataset.role;
+                    const email = emailInput.value;
+                    const password = passwordInput.value;
+                    const expectedEmail = roleConfig[role]?.email;
+
+                    if (email.toLowerCase() !== expectedEmail) {
+                        errorMessage.textContent = `Access denied. Please use the designated ${role} email.`;
+                        emailInput.classList.add('input-error');
+                        return;
+                    }
+
+                    signInWithEmailAndPassword(auth, email, password)
+                        .then(userCredential => {
+                            console.log('Login successful:', userCredential.user.email);
+                            window.location.href = roleConfig[role].redirect;
+                        })
+                        .catch(error => {
+                            console.error(`Login failed for ${role}:`, error.code, error.message);
+                            let message = 'An unexpected error occurred. Please try again.';
+                            switch (error.code) {
+                                case 'auth/invalid-credential':
+                                case 'auth/wrong-password':
+                                case 'auth/user-not-found':
+                                    message = 'Invalid email or password provided.';
+                                    break;
+                                case 'auth/invalid-email':
+                                    message = 'The email address format is not valid.';
+                                    break;
+                                case 'auth/network-request-failed':
+                                    message = 'Network error. Please check your connection.';
+                                    break;
+                            }
+                            errorMessage.textContent = message;
+                            emailInput.classList.add('input-error');
+                            passwordInput.classList.add('input-error');
+                        });
+                });
+            });
+
+            document.querySelectorAll('.password-toggle-icon').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const icon = toggle.querySelector('i');
+                    const input = toggle.closest('.input-group').querySelector('.password-input');
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.outerHTML = '<i data-lucide="eye-off"></i>';
+                    } else {
+                        input.type = 'password';
+                        icon.outerHTML = '<i data-lucide="eye"></i>';
+                    }
+                    lucide.createIcons();
+                });
+            });
+
+            showLoginForm('director');
+        });
+    </script>
+</body>
+</html>
+

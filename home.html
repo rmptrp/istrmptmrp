@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRM IST - Campus Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-blue: #005c97;
+      --secondary-blue: #363795;
+      --gold: #d4af37;
+      --text-light: #ffffff;
+      --text-dark: #333;
+      --glass-bg: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body {
+        height: 100%;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #eef2f5; /* Softer, professional off-white */
+      color: var(--text-dark); /* Dark text */
+      overflow: hidden; /* This is key to prevent scrolling */
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Banner from home.html */
+    .banner {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        z-index: -1;
+        overflow: hidden;
+    }
+
+    .banner-slide {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+        opacity: 0;
+        transition: opacity 1.5s ease-in-out;
+        animation: zoom-pan 20s infinite alternate;
+    }
+
+    .banner-slide:nth-child(1) {
+        background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://image-static.collegedunia.com/public/college_data/images/campusimage/15857152962.1.JPG');
+    }
+
+    .banner-slide:nth-child(2) {
+        background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=2070&auto=format=fit=crop=');
+    }
+
+    .banner-slide:nth-child(3) {
+        background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://trp.srmtrichy.edu.in/wp-content/uploads/2023/01/SRM-TRP-Campus.jpg');
+    }
+
+    .banner-slide.active {
+        opacity: 1; /* Full opacity, overlay handles darkness */
+    }
+
+    @keyframes zoom-pan {
+        0% { transform: scale(1.05) translate(0, 0); }
+        100% { transform: scale(1.2) translate(5px, 10px); }
+    }
+
+
+    /* Header styling adjusted for compactness */
+    header {
+      width: 100%;
+      display: flex;
+      justify-content: center; /* Centered the header content */
+      align-items: center;
+      padding: 10px 40px; /* Reduced vertical padding */
+      background: transparent;
+      position: relative; /* Changed from fixed to flow with layout */
+      z-index: 1000;
+      transition: background-color 0.4s ease, box-shadow 0.4s ease;
+    }
+    
+    .logo-container {
+      display: flex;
+      align-items: center;
+    }
+
+    .logo {
+      height: 50px; /* Reduced logo size */
+      margin-right: 15px;
+    }
+    
+    header h1 {
+        font-size: 1.3rem; /* Reduced font size */
+        font-weight: 600;
+        color: var(--text-light);
+    }
+    
+    /* Main content styling */
+    main {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      flex-grow: 1; /* Allows main to fill available space */
+      padding: 20px;
+    }
+    
+    .portal-container {
+        display: flex;
+        justify-content: center;
+        gap: 40px;
+        flex-wrap: wrap;
+    }
+    
+    /* Portal card styling adjusted for compactness */
+    .portal-card {
+        width: 320px; /* Reduced card width */
+        border-radius: 15px; /* Slightly smaller radius */
+        background-color: #fff;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.4s ease, box-shadow 0.4s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .portal-card:hover {
+        transform: translateY(-8px); /* Reduced hover effect */
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-image-container {
+        width: 100%;
+        height: 180px; /* Reduced image height */
+        overflow: hidden;
+    }
+    
+    .card-image-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+    .portal-card:hover .card-image-container img {
+        transform: scale(1.05);
+    }
+
+    .card-content {
+        padding: 20px; /* Reduced padding */
+        background: #ffffff;
+        color: var(--text-dark);
+        text-align: left;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-content h3 {
+        font-size: 1.4rem; /* Reduced font size */
+        margin: 0 0 10px 0;
+    }
+
+    .login-btn {
+        width: 100%;
+        padding: 12px; /* Reduced padding */
+        border: none;
+        border-radius: 8px; /* Slightly smaller radius */
+        background-color: var(--primary-blue);
+        color: var(--text-light);
+        font-size: 1rem; /* Reduced font size */
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+        text-align: center;
+        margin-top: auto;
+    }
+
+    .login-btn:hover {
+        background: var(--gold);
+        color: var(--text-dark);
+        transform: translateY(-2px);
+    }
+
+    /* Small Footer Style */
+    footer {
+      background: var(--primary-blue);
+      padding: 15px 40px;
+      color: rgba(255, 255, 255, 0.9);
+      position: relative;
+      font-size: 0.8rem; /* Smaller font */
+    }
+
+    .footer-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        text-align: center;
+    }
+    
+    .footer-legal p {
+        margin: 4px 0;
+    }
+
+    footer a {
+        color: var(--gold);
+        text-decoration: none;
+    }
+    
+    footer a:hover {
+        text-decoration: underline;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .portal-container {
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        header {
+            flex-direction: column;
+            text-align: center;
+        }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- Background Banner from home.html -->
+  <div class="banner">
+      <div class="banner-slide"></div>
+      <div class="banner-slide"></div>
+      <div class="banner-slide"></div>
+  </div>
+
+  <!-- Header from HOME2.HTML -->
+  <header>
+    <div class="logo-container">
+      <img src="https://logodix.com/logo/1787040.png" alt="SRM Logo" class="logo">
+      <h1>SRM Institute of Science and Technology</h1>
+    </div>
+    <nav>
+    </nav>
+  </header>
+
+  <!-- Main content from home.html with animations -->
+  <main>
+      <div class="portal-container">
+          <div class="portal-card" id="rmp-card">
+              <div class="card-image-container">
+                  <img src="https://image-static.collegedunia.com/public/college_data/images/campusimage/15857152965.JPG" alt="Ramapuram Campus">
+              </div>
+              <div class="card-content">
+                  <h3>Ramapuram Campus</h3>
+                  <a href="rmp_login.html" class="login-btn">Login</a>
+              </div>
+          </div>
+          <div class="portal-card" id="trc-card">
+              <div class="card-image-container">
+                  <img src="https://kalvium.com/wp-content/uploads/2025/03/Screenshot-2025-03-15-114444.png" alt="Trichy Campus">
+              </div>
+              <div class="card-content">
+                  <h3>Trichy Campus</h3>
+                  <a href="#" class="login-btn">Login</a>
+              </div>
+          </div>
+      </div>
+  </main>
+
+  <!-- Small Footer -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-legal">
+        <p>&copy; 2025 SRM Institute of Science and Technology. All Rights Reserved.</p>
+        <p><a href="#">Privacy Policy</a> | <a href="#">Terms of Use</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // JavaScript Logic from home.html
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Banner Image Slider ---
+        const slides = document.querySelectorAll('.banner-slide');
+        let currentSlide = 0;
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.remove('active');
+                if (i === index) {
+                    slide.classList.add('active');
+                }
+            });
+        }
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }
+
+        // Initialize and run the slider
+        showSlide(currentSlide);
+        setInterval(nextSlide, 5000); // Change image every 5 seconds
+    });
+  </script>
+</body>
+</html>
+
